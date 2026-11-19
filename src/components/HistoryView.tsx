@@ -9,7 +9,7 @@ import {
   TrendingUp,
   X,
 } from 'lucide-react';
-import type { DailyReport, ReportSource } from '../types';
+import type { DailyReport } from '../types';
 import {
   evaluateForecastOutcome,
   formatPrice,
@@ -27,8 +27,6 @@ interface HistoryViewProps {
   onClearDemo: () => Promise<void>;
 }
 
-type SourceFilter = 'all' | ReportSource;
-
 export function HistoryView({
   reports,
   selectedReportId,
@@ -36,7 +34,6 @@ export function HistoryView({
   onDeleteReport,
   onClearDemo,
 }: HistoryViewProps) {
-  const [filter, setFilter] = useState<SourceFilter>('all');
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [clearingDemo, setClearingDemo] = useState(false);
 
@@ -52,21 +49,18 @@ export function HistoryView({
     return map;
   }, [reports]);
 
-  const filteredReports = useMemo(() => {
-    if (filter === 'all') return reports;
-    return reports.filter((r) => r.source === filter);
-  }, [reports, filter]);
+  const recentReports = useMemo(() => reports.slice(0, 30), [reports]);
 
   const stats = useMemo(() => {
-    const count = filteredReports.length;
+    const count = recentReports.length;
     const avgSpread =
       count > 0
-        ? filteredReports.reduce((sum, r) => sum + r.spread, 0) / count
+        ? recentReports.reduce((sum, r) => sum + r.spread, 0) / count
         : 0;
 
     let verified = 0;
     let hits = 0;
-    for (const r of filteredReports) {
+    for (const r of recentReports) {
       const outcome = evaluateForecastOutcome(r, nextReportMap.get(r.id));
       if (outcome.status !== 'pending') {
         verified += 1;
@@ -81,7 +75,7 @@ export function HistoryView({
       hits,
       hitRate: verified > 0 ? Math.round((hits / verified) * 100) : null,
     };
-  }, [filteredReports, nextReportMap]);
+  }, [recentReports, nextReportMap]);
 
   const hasDemoReports = reports.some((r) => r.source === 'demo');
 
@@ -112,45 +106,20 @@ export function HistoryView({
             Archiwum raportów
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Historia codziennych briefingów oraz weryfikacja trafności prognoz względem kolejnej sesji.
+            Ostatnie 30 raportów z bota oraz weryfikacja trafności prognoz względem kolejnej sesji.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
-            {(
-              [
-                { id: 'all', label: 'Wszystkie' },
-                { id: 'telegram-bot', label: 'Bot Telegram' },
-                { id: 'gemini-live', label: 'Gemini Live' },
-              ] as Array<{ id: SourceFilter; label: string }>
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setFilter(opt.id)}
-                className={`min-h-[36px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                  filter === opt.id
-                    ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white'
-                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          {hasDemoReports && (
-            <button
-              type="button"
-              onClick={handleClearDemo}
-              disabled={clearingDemo}
-              className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-[#141921] dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              {clearingDemo ? 'Usuwanie...' : 'Usuń przykładowe'}
-            </button>
-          )}
-        </div>
+        {hasDemoReports && (
+          <button
+            type="button"
+            onClick={handleClearDemo}
+            disabled={clearingDemo}
+            className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-[#141921] dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            {clearingDemo ? 'Usuwanie...' : 'Usuń przykładowe'}
+          </button>
+        )}
       </header>
 
       {/* Summary metrics strip */}
@@ -190,18 +159,18 @@ export function HistoryView({
         aria-label="Lista historycznych raportów"
         className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white dark:border-slate-800 dark:bg-[#141921]"
       >
-        {filteredReports.length === 0 ? (
+        {recentReports.length === 0 ? (
           <div className="px-6 py-12 text-center">
             <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
-              Brak raportów w wybranym filtrze.
+              Brak zapisanych raportów w archiwum.
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Wyślij raport przez webhook ze swojego bota lub zmień filtr źródła powyżej.
+              Kolejne raporty z bota oil-quant-rag-engine pojawią się tutaj automatycznie.
             </p>
           </div>
         ) : (
           <ul className="divide-y divide-slate-100 dark:divide-slate-800/80">
-            {filteredReports.map((report) => {
+            {recentReports.map((report) => {
               const outcome = evaluateForecastOutcome(report, nextReportMap.get(report.id));
               const isSelected = report.id === selectedReportId;
 
