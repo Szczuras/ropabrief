@@ -11,7 +11,6 @@ import type {
   NewsDriver,
   NewsImpact,
 } from './src/types.ts';
-import { generateLiveBriefingWithGemini } from './server/gemini.ts';
 import {
   clearDemoReports,
   deleteReport,
@@ -426,22 +425,6 @@ async function startServer() {
       }
     }
   );
-
-  // Optional on-demand live briefing powered by Gemini + Google Search grounding
-  app.post('/api/reports/generate-live', async (_req, res) => {
-    try {
-      const report = await generateLiveBriefingWithGemini();
-      const saved = await upsertReport(report);
-      res.status(201).json({ ok: true, report: saved });
-    } catch (error) {
-      console.error('Gemini live briefing generation failed:', error);
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Nie udało się wygenerować aktualnego briefingu przez Gemini API.';
-      res.status(502).json({ error: message });
-    }
-  });
 
   // Delete a single report
   app.delete('/api/reports/:id', async (req, res) => {

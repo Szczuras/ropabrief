@@ -358,7 +358,7 @@ async function loadOrCreateStore(): Promise<StoreSchema> {
 
   const initial: StoreSchema = {
     webhookToken: `rb_${crypto.randomBytes(20).toString('hex')}`,
-    reports: await createSampleReports(),
+    reports: [],
   };
   await writeStore(initial);
   return initial;

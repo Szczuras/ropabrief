@@ -5,7 +5,6 @@ import {
   FileText,
   Moon,
   RefreshCw,
-  Sparkles,
   Sun,
 } from 'lucide-react';
 import { BriefingView } from './components/BriefingView';
@@ -26,7 +25,6 @@ export default function App() {
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [generatingLive, setGeneratingLive] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -80,28 +78,6 @@ export default function App() {
     if (reports.length === 0) return null;
     return reports.find((r) => r.id === selectedReportId) ?? reports[0];
   }, [reports, selectedReportId]);
-
-  const handleGenerateLive = async () => {
-    setGeneratingLive(true);
-    setErrorMessage(null);
-    try {
-      const res = await fetch('/api/reports/generate-live', { method: 'POST' });
-      const data = (await res.json()) as { report?: DailyReport; error?: string };
-      if (!res.ok || !data.report) {
-        throw new Error(data.error || 'Nie udało się wygenerować aktualnego briefingu.');
-      }
-      await loadData(true);
-      setSelectedReportId(data.report.id);
-      setActiveTab('briefing');
-      showToast('Wygenerowano aktualny briefing Brent i WTI.');
-    } catch (error) {
-      const msg =
-        error instanceof Error ? error.message : 'Błąd generowania briefingu przez Gemini API.';
-      setErrorMessage(msg);
-    } finally {
-      setGeneratingLive(false);
-    }
-  };
 
   const handleDeleteReport = async (id: string) => {
     setErrorMessage(null);
@@ -181,16 +157,16 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Single primary CTA */}
+          {/* Zone 3: Sync button */}
           <div className="shrink-0">
             <button
               type="button"
-              onClick={handleGenerateLive}
-              disabled={generatingLive}
-              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-slate-800 disabled:opacity-60 whitespace-nowrap shrink-0 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
+              onClick={() => void loadData(true)}
+              disabled={refreshing}
+              className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-900 transition-colors hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
             >
-              <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{generatingLive ? 'Aktualizacja...' : 'Odśwież AI'}</span>
+              <RefreshCw className={`h-3.5 w-3.5 shrink-0 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <span>{refreshing ? 'Odświeżanie...' : 'Odśwież'}</span>
             </button>
           </div>
         </div>
@@ -320,18 +296,18 @@ export default function App() {
                 Brak zapisanych raportów
               </h1>
               <p className="mx-auto mt-2 max-w-md text-sm text-slate-600 dark:text-slate-400">
-                Wyślij raport ze swojego bota Telegram albo wygeneruj aktualny briefing rynkowy przez
-                Gemini API.
+                Aplikacja oczekuje na pierwszy raport wysłany przez bota z repozytorium
+                oil-quant-rag-engine.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
-                  onClick={handleGenerateLive}
-                  disabled={generatingLive}
+                  onClick={() => void loadData(true)}
+                  disabled={refreshing}
                   className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
                 >
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  <span>{generatingLive ? 'Generowanie...' : 'Generuj briefing (Gemini)'}</span>
+                  <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+                  <span>{refreshing ? 'Sprawdzanie...' : 'Sprawdź nowe raporty'}</span>
                 </button>
               </div>
             </section>
