@@ -12,12 +12,9 @@ import type {
   NewsImpact,
 } from './src/types.ts';
 import {
-  clearDemoReports,
-  deleteReport,
   getActiveWebhookToken,
   getUploadsDir,
   listReports,
-  rotateWebhookToken,
   saveBase64ChartImage,
   saveGeneratedSvgChart,
   upsertReport,
@@ -516,32 +513,6 @@ async function startServer() {
       }
     }
   );
-
-  // Delete a single report
-  app.delete('/api/reports/:id', async (req, res) => {
-    try {
-      const removed = await deleteReport(req.params.id);
-      if (!removed) {
-        res.status(404).json({ error: 'Nie znaleziono raportu o podanym identyfikatorze.' });
-        return;
-      }
-      res.json({ ok: true });
-    } catch (error) {
-      console.error('Failed to delete report:', error);
-      res.status(500).json({ error: 'Nie udało się usunąć raportu.' });
-    }
-  });
-
-  // Clear seeded demo reports
-  app.post('/api/reports/clear-demo', async (_req, res) => {
-    try {
-      const removedCount = await clearDemoReports();
-      res.json({ ok: true, removedCount });
-    } catch (error) {
-      console.error('Failed to clear demo reports:', error);
-      res.status(500).json({ error: 'Nie udało się usunąć raportów przykładowych.' });
-    }
-  });
 
   if (!isProduction) {
     const { createServer: createViteServer } = await import('vite');

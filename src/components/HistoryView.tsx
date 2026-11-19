@@ -1,10 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import {
   Check,
   ChevronRight,
   Clock,
   Minus,
-  Trash2,
   TrendingDown,
   TrendingUp,
   X,
@@ -23,19 +22,13 @@ interface HistoryViewProps {
   reports: DailyReport[];
   selectedReportId: string | null;
   onSelectAndOpen: (id: string) => void;
-  onDeleteReport: (id: string) => Promise<void>;
-  onClearDemo: () => Promise<void>;
 }
 
 export function HistoryView({
   reports,
   selectedReportId,
   onSelectAndOpen,
-  onDeleteReport,
-  onClearDemo,
 }: HistoryViewProps) {
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [clearingDemo, setClearingDemo] = useState(false);
 
   // Map each report to the chronologically next trading day's report for forecast verification
   const nextReportMap = useMemo(() => {
@@ -77,27 +70,6 @@ export function HistoryView({
     };
   }, [recentReports, nextReportMap]);
 
-  const hasDemoReports = reports.some((r) => r.source === 'demo');
-
-  const handleDelete = async (event: React.MouseEvent, id: string) => {
-    event.stopPropagation();
-    setDeletingId(id);
-    try {
-      await onDeleteReport(id);
-    } finally {
-      setDeletingId(null);
-    }
-  };
-
-  const handleClearDemo = async () => {
-    setClearingDemo(true);
-    try {
-      await onClearDemo();
-    } finally {
-      setClearingDemo(false);
-    }
-  };
-
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -109,17 +81,6 @@ export function HistoryView({
             Ostatnie 30 raportów z bota oraz weryfikacja trafności prognoz względem kolejnej sesji.
           </p>
         </div>
-
-        {hasDemoReports && (
-          <button
-            type="button"
-            onClick={handleClearDemo}
-            disabled={clearingDemo}
-            className="min-h-[40px] rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-[#141921] dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            {clearingDemo ? 'Usuwanie...' : 'Usuń przykładowe'}
-          </button>
-        )}
       </header>
 
       {/* Summary metrics strip */}
@@ -260,24 +221,12 @@ export function HistoryView({
                           {formatPrice(report.wti.price)}
                         </span>
                       </div>
+                      <ChevronRight
+                        className="h-4 w-4 shrink-0 text-slate-400"
+                        aria-hidden="true"
+                      />
                     </div>
                   </button>
-
-                  <div className="flex items-center justify-end gap-1">
-                    <button
-                      type="button"
-                      onClick={(e) => handleDelete(e, report.id)}
-                      disabled={deletingId === report.id}
-                      aria-label={`Usuń raport z ${report.reportDate}`}
-                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-2 focus-visible:outline-slate-900 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                    <ChevronRight
-                      className="h-4 w-4 shrink-0 text-slate-400"
-                      aria-hidden="true"
-                    />
-                  </div>
                 </li>
               );
             })}

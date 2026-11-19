@@ -26,20 +26,12 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.toggle('dark', theme === 'dark');
     window.localStorage.setItem('ropabrief-theme', theme);
   }, [theme]);
-
-  const showToast = useCallback((message: string) => {
-    setToast(message);
-    window.setTimeout(() => {
-      setToast((current) => (current === message ? null : current));
-    }, 3200);
-  }, []);
 
   const loadData = useCallback(async (isSilent = false) => {
     if (!isSilent) setLoading(true);
@@ -78,34 +70,6 @@ export default function App() {
     if (reports.length === 0) return null;
     return reports.find((r) => r.id === selectedReportId) ?? reports[0];
   }, [reports, selectedReportId]);
-
-  const handleDeleteReport = async (id: string) => {
-    setErrorMessage(null);
-    try {
-      const res = await fetch(`/api/reports/${encodeURIComponent(id)}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Nie udało się usunąć raportu.');
-      await loadData(true);
-      showToast('Usunięto wybrany raport z archiwum.');
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'Wystąpił błąd podczas usuwania raportu.'
-      );
-    }
-  };
-
-  const handleClearDemo = async () => {
-    setErrorMessage(null);
-    try {
-      const res = await fetch('/api/reports/clear-demo', { method: 'POST' });
-      if (!res.ok) throw new Error('Nie udało się usunąć raportów przykładowych.');
-      await loadData(true);
-      showToast('Usunięto raporty przykładowe.');
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'Błąd usuwania danych przykładowych.'
-      );
-    }
-  };
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
@@ -311,8 +275,6 @@ export default function App() {
               setSelectedReportId(id);
               setActiveTab('briefing');
             }}
-            onDeleteReport={handleDeleteReport}
-            onClearDemo={handleClearDemo}
           />
         )}
       </main>
@@ -344,17 +306,6 @@ export default function App() {
           })}
         </div>
       </nav>
-
-      {/* Polite status toast */}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed right-4 bottom-20 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg md:bottom-6 dark:bg-slate-100 dark:text-slate-950"
-        >
-          {toast}
-        </div>
-      )}
     </div>
   );
 }
