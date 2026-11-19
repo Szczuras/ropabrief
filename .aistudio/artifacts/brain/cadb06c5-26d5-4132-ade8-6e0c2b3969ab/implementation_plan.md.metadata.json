@@ -1,0 +1,6 @@
+{
+  "summary":  "Plan wdrożenia mobilnej aplikacji RopaBrief do codziennego briefingu giełdy paliw (Brent, WTI, prognoza z newsów, wykres i komentarz Gemini AI) zasilanej przez webhook z istniejącego bota na Telegramie.",
+  "updatedAt":  "2026-11-19T16:35:18.040505718Z",
+  "requestFeedback":  true,
+  "userFacing":  true
+}

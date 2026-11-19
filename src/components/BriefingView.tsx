@@ -1,0 +1,490 @@
+import { useMemo, useState } from 'react';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  BarChart3,
+  ExternalLink,
+  Maximize2,
+  Minus,
+  Plug,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react';
+import type { ChartPoint, DailyReport, ForecastDirection, NewsImpact } from '../types';
+import {
+  formatDayChip,
+  formatPrice,
+  formatShortDate,
+  formatSignedPct,
+  formatSignedUsd,
+  formatTime,
+  getDirectionLabel,
+  getImpactLabel,
+  getSourceLabel,
+} from '../utils/format';
+import { ChartLightbox } from './ChartLightbox';
+import { TrendChart } from './TrendChart';
+
+interface BriefingViewProps {
+  reports: DailyReport[];
+  selectedReport: DailyReport;
+  onSelectReport: (id: string) => void;
+  onOpenIntegration: () => void;
+}
+
+function DirectionBadge({ direction }: { direction: ForecastDirection }) {
+  if (direction === 'up') {
+    return (
+      <span className="inline-flex items-center gap-1.5 font-display text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+        <TrendingUp className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>Kierunek: {getDirectionLabel(direction)}</span>
+      </span>
+    );
+  }
+  if (direction === 'down') {
+    return (
+      <span className="inline-flex items-center gap-1.5 font-display text-sm font-semibold text-rose-700 dark:text-rose-400">
+        <TrendingDown className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>Kierunek: {getDirectionLabel(direction)}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 font-display text-sm font-semibold text-slate-700 dark:text-slate-300">
+      <Minus className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>Kierunek: {getDirectionLabel(direction)}</span>
+    </span>
+  );
+}
+
+function ImpactIndicator({ impact }: { impact: NewsImpact }) {
+  if (impact === 'bullish') {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{getImpactLabel(impact)}</span>
+      </span>
+    );
+  }
+  if (impact === 'bearish') {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-700 dark:text-rose-400">
+        <ArrowDownRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{getImpactLabel(impact)}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
+      <Minus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+      <span>{getImpactLabel(impact)}</span>
+    </span>
+  );
+}
+
+export function BriefingView({
+  reports,
+  selectedReport,
+  onSelectReport,
+  onOpenIntegration,
+}: BriefingViewProps) {
+  const [chartMode, setChartMode] = useState<'bot' | 'trend'>('bot');
+  const [imgErrorId, setImgErrorId] = useState<string | null>(null);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+
+  const hasBotImage =
+    Boolean(selectedReport.chart.imageUrl) && imgErrorId !== selectedReport.id;
+
+  // Build chronological multi-day series across all stored briefings (or intraday fallback)
+  const historySeries = useMemo<ChartPoint[]>(() => {
+    const byDate = new Map<string, DailyReport>();
+    for (const r of reports) {
+      if (!byDate.has(r.reportDate)) {
+        byDate.set(r.reportDate, r);
+      }
+    }
+    const ordered = Array.from(byDate.values()).sort((a, b) =>
+      a.reportDate.localeCompare(b.reportDate)
+    );
+    if (ordered.length >= 2) {
+      return ordered.map((r) => {
+        const chip = formatDayChip(r.reportDate);
+        return {
+          label: `${chip.day} ${chip.month}`,
+          brent: r.brent.price,
+          wti: r.wti.price,
+        };
+      });
+    }
+    return selectedReport.chart.series ?? [];
+  }, [reports, selectedReport]);
+
+  const commentaryBlocks = useMemo(() => {
+    return selectedReport.aiCommentary
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+  }, [selectedReport.aiCommentary]);
+
+  const activeChartMode = chartMode === 'bot' && hasBotImage ? 'bot' : 'trend';
+
+  return (
+    <div className="space-y-6">
+      {/* Thumb-friendly horizontal date strip */}
+      <section aria-label="Wybór dnia briefingu" className="-mx-4 px-4 sm:mx-0 sm:px-0">
+        <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
+          {reports.slice(0, 14).map((item) => {
+            const isSelected = item.id === selectedReport.id;
+            const chip = formatDayChip(item.reportDate);
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectReport(item.id)}
+                className={`flex min-h-[48px] shrink-0 flex-col items-center justify-center rounded-xl border px-3.5 py-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 dark:focus-visible:outline-slate-100 ${
+                  isSelected
+                    ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-950'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800 dark:bg-[#141921] dark:text-slate-300 dark:hover:border-slate-700'
+                }`}
+              >
+                <span className="text-[11px] font-medium opacity-75">{chip.weekday}</span>
+                <span className="font-mono text-sm font-semibold tabular-nums whitespace-nowrap">
+                  {chip.day} {chip.month}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Editorial briefing header */}
+      <header className="space-y-2">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+          <span>{formatShortDate(selectedReport.reportDate)}</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-mono tabular-nums">{formatTime(selectedReport.createdAt)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{getSourceLabel(selectedReport.source)}</span>
+          <span aria-hidden="true">·</span>
+          <span className="font-mono tabular-nums">
+            Spread Brent–WTI: {formatPrice(selectedReport.spread)}
+          </span>
+        </div>
+
+        <h1 className="max-w-3xl font-display text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-[32px] dark:text-white">
+          {selectedReport.headline}
+        </h1>
+
+        {selectedReport.source === 'demo' && (
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-600 dark:text-slate-400">
+            <span>
+              Przeglądasz przykładowy raport. Podłącz webhook ze swojego bota, aby zasilać briefing własnymi danymi.
+            </span>
+            <button
+              type="button"
+              onClick={onOpenIntegration}
+              className="inline-flex min-h-[36px] items-center gap-1.5 font-medium text-slate-900 underline decoration-slate-300 underline-offset-4 transition-colors hover:decoration-slate-900 whitespace-nowrap dark:text-white dark:decoration-slate-600 dark:hover:decoration-white"
+            >
+              <Plug className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Konfiguruj webhook</span>
+            </button>
+          </div>
+        )}
+      </header>
+
+      {/* Main responsive 2-column grid (stacked mobile, 7/5 desktop) */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
+        {/* Left column: Quotes + Chart + Gemini Commentary */}
+        <div className="space-y-6 lg:col-span-7">
+          {/* Brent & WTI quote cards */}
+          <section aria-label="Notowania ropy Brent i WTI" className="grid grid-cols-2 gap-3 sm:gap-4">
+            {[
+              { key: 'brent', label: 'Brent Crude', sub: 'ICE · USD / bbl', data: selectedReport.brent },
+              { key: 'wti', label: 'WTI Crude', sub: 'NYMEX · USD / bbl', data: selectedReport.wti },
+            ].map(({ key, label, sub, data }) => {
+              const isUp = data.changeUsd > 0;
+              const isDown = data.changeUsd < 0;
+              const deltaClass = isUp
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : isDown
+                  ? 'text-rose-700 dark:text-rose-400'
+                  : 'text-slate-600 dark:text-slate-400';
+
+              return (
+                <article
+                  key={key}
+                  className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-[#141921]"
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2 className="font-display text-sm font-semibold text-slate-900 sm:text-base dark:text-white">
+                      {label}
+                    </h2>
+                    <span className="hidden text-xs text-slate-500 sm:inline dark:text-slate-400">
+                      {sub}
+                    </span>
+                  </div>
+
+                  <p className="mt-2 font-mono text-2xl font-semibold tracking-tight tabular-nums text-slate-900 sm:text-[32px] dark:text-white">
+                    {formatPrice(data.price)}
+                  </p>
+
+                  <div className={`mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-medium tabular-nums sm:text-sm ${deltaClass}`}>
+                    <span className="inline-flex items-center gap-0.5">
+                      {isUp ? (
+                        <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      ) : isDown ? (
+                        <ArrowDownRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <Minus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                      {formatSignedUsd(data.changeUsd)}
+                    </span>
+                    <span className="opacity-80">({formatSignedPct(data.changePct)})</span>
+                  </div>
+
+                  {data.high !== undefined && data.low !== undefined && (
+                    <p className="mt-3 border-t border-slate-100 pt-2.5 font-mono text-[11px] tabular-nums text-slate-500 sm:text-xs dark:border-slate-800/80 dark:text-slate-400">
+                      Zakres: {formatPrice(data.low)} – {formatPrice(data.high)}
+                    </p>
+                  )}
+                </article>
+              );
+            })}
+          </section>
+
+          {/* Chart section (Bot generated chart image + interactive historical trend) */}
+          <section
+            aria-label="Wykres cen ropy"
+            className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-[#141921]"
+          >
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-base font-semibold text-slate-900 sm:text-lg dark:text-white">
+                  Wykres notowań
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {activeChartMode === 'bot'
+                    ? selectedReport.chart.caption || 'Grafika wygenerowana przez bota'
+                    : 'Porównanie zamknięć Brent i WTI z archiwum raportów'}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
+                {hasBotImage && (
+                  <button
+                    type="button"
+                    onClick={() => setChartMode('bot')}
+                    className={`min-h-[36px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                      activeChartMode === 'bot'
+                        ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                    }`}
+                  >
+                    Wykres z bota
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setChartMode('trend')}
+                  className={`min-h-[36px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    activeChartMode === 'trend'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  Trend historii
+                </button>
+              </div>
+            </div>
+
+            {activeChartMode === 'bot' && selectedReport.chart.imageUrl ? (
+              <div className="group relative overflow-hidden rounded-xl border border-slate-200/80 bg-white dark:border-slate-800">
+                <img
+                  src={selectedReport.chart.imageUrl}
+                  alt={selectedReport.chart.caption || `Wykres z raportu ${selectedReport.reportDate}`}
+                  referrerPolicy="no-referrer"
+                  onError={() => setImgErrorId(selectedReport.id)}
+                  onClick={() => setLightboxOpen(true)}
+                  className="w-full cursor-zoom-in object-contain"
+                />
+                <button
+                  type="button"
+                  onClick={() => setLightboxOpen(true)}
+                  aria-label="Powiększ wykres"
+                  className="absolute right-2.5 bottom-2.5 flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-3 text-xs font-medium text-slate-800 shadow-sm backdrop-blur-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Powiększ</span>
+                </button>
+              </div>
+            ) : historySeries.length > 0 ? (
+              <TrendChart
+                points={historySeries}
+                subtitle="Dotknij lub najedź na wykres, aby odczytać dokładny kurs Brent, WTI i spread."
+              />
+            ) : (
+              <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 py-12 text-center dark:border-slate-800">
+                <BarChart3 className="h-6 w-6 text-slate-400" aria-hidden="true" />
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Ten raport nie zawiera załączonego wykresu.
+                </p>
+              </div>
+            )}
+          </section>
+
+          {/* Gemini AI Commentary */}
+          <section
+            aria-label="Komentarz Gemini AI"
+            className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-[#141921]"
+          >
+            <div className="mb-4 flex items-baseline justify-between gap-3">
+              <h2 className="font-display text-base font-semibold text-slate-900 sm:text-lg dark:text-white">
+                Komentarz AI (Gemini)
+              </h2>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                Podsumowanie sesji
+              </span>
+            </div>
+
+            <div className="space-y-3 text-[15px] leading-[1.68] text-slate-700 dark:text-slate-300">
+              {commentaryBlocks.map((block, index) => {
+                const isBullet = block.startsWith('•') || block.startsWith('- ') || block.startsWith('* ');
+                const cleanText = isBullet ? block.replace(/^[•\-*]\s*/, '') : block;
+
+                if (isBullet) {
+                  return (
+                    <div key={index} className="flex items-start gap-2.5">
+                      <span
+                        className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400 dark:bg-slate-500"
+                        aria-hidden="true"
+                      />
+                      <p>{cleanText}</p>
+                    </div>
+                  );
+                }
+
+                return <p key={index}>{cleanText}</p>;
+              })}
+            </div>
+
+            {selectedReport.groundingSources && selectedReport.groundingSources.length > 0 && (
+              <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800/80">
+                <p className="mb-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Źródła rynkowe wykorzystane w analizie
+                </p>
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
+                  {selectedReport.groundingSources.slice(0, 5).map((src) => (
+                    <a
+                      key={src.uri}
+                      href={src.uri}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-slate-700 underline decoration-slate-300 underline-offset-3 transition-colors hover:text-slate-950 hover:decoration-slate-900 dark:text-slate-300 dark:decoration-slate-700 dark:hover:text-white"
+                    >
+                      <span className="max-w-[220px] truncate">{src.title}</span>
+                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Right column: News-based Price Forecast & Market Drivers */}
+        <aside className="space-y-6 lg:col-span-5">
+          <section
+            aria-label="Prognoza ceny na podstawie newsów"
+            className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-[#141921]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-base font-semibold text-slate-900 sm:text-lg dark:text-white">
+                Prognoza z newsów
+              </h2>
+              <DirectionBadge direction={selectedReport.forecast.direction} />
+            </div>
+
+            <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+              {selectedReport.forecast.horizon && (
+                <span>Horyzont: {selectedReport.forecast.horizon}</span>
+              )}
+              {selectedReport.forecast.confidence && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Pewność: {selectedReport.forecast.confidence}</span>
+                </>
+              )}
+            </div>
+
+            {selectedReport.forecast.targetRange && (
+              <p className="mt-3 font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                Zakładany przedział: {selectedReport.forecast.targetRange}
+              </p>
+            )}
+
+            <p className="mt-3 text-[15px] leading-[1.65] text-slate-700 dark:text-slate-300">
+              {selectedReport.forecast.summary}
+            </p>
+
+            {/* Key News Drivers */}
+            <div className="mt-5 border-t border-slate-100 pt-5 dark:border-slate-800/80">
+              <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+                Kluczowe impulsy z wiadomości
+              </h3>
+
+              {selectedReport.forecast.newsDrivers.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                  Brak wyodrębnionych nagłówków newsów w tym raporcie.
+                </p>
+              ) : (
+                <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800/80">
+                  {selectedReport.forecast.newsDrivers.map((driver, idx) => (
+                    <li key={`${driver.title}-${idx}`} className="py-3.5 first:pt-1 last:pb-0">
+                      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                        <ImpactIndicator impact={driver.impact} />
+                        {driver.source && (
+                          <span className="text-xs text-slate-500 dark:text-slate-400">
+                            {driver.source}
+                          </span>
+                        )}
+                      </div>
+                      {driver.url ? (
+                        <a
+                          href={driver.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="group inline-flex items-start gap-1.5 text-sm font-medium leading-snug text-slate-800 transition-colors hover:text-slate-950 dark:text-slate-200 dark:hover:text-white"
+                        >
+                          <span>{driver.title}</span>
+                          <ExternalLink
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100"
+                            aria-hidden="true"
+                          />
+                        </a>
+                      ) : (
+                        <p className="text-sm font-medium leading-snug text-slate-800 dark:text-slate-200">
+                          {driver.title}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        </aside>
+      </div>
+
+      {lightboxOpen && selectedReport.chart.imageUrl && (
+        <ChartLightbox
+          imageUrl={selectedReport.chart.imageUrl}
+          caption={selectedReport.chart.caption}
+          reportDate={selectedReport.reportDate}
+          brentPrice={selectedReport.brent.price}
+          wtiPrice={selectedReport.wti.price}
+          onClose={() => setLightboxOpen(false)}
+        />
+      )}
+    </div>
+  );
+}
