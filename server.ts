@@ -131,19 +131,29 @@ async function normalizeWebhookPayload(
     );
   }
 
+  const brentRet1dPct =
+    snapshotObj.brent_ret_1d_pct !== undefined ? parseNumber(snapshotObj.brent_ret_1d_pct, NaN) : NaN;
+  const derivedBrentChangeUsd = Number.isFinite(brentRet1dPct)
+    ? Number(((brentPrice * brentRet1dPct) / 100).toFixed(2))
+    : 0;
+
   const brentChangeUsd = parseNumber(
     brentObj.changeUsd ?? brentObj.change_usd ?? body.brent_change_usd ?? body.brentChangeUsd ?? snapshotObj.brent_change_usd,
-    0
+    derivedBrentChangeUsd
   );
   const brentChangePct = parseNumber(
-    brentObj.changePct ?? brentObj.change_pct ?? body.brent_change_pct ?? body.brentChangePct ?? snapshotObj.brent_change_pct,
+    brentObj.changePct ?? brentObj.change_pct ?? body.brent_change_pct ?? body.brentChangePct ?? snapshotObj.brent_change_pct ?? snapshotObj.brent_ret_1d_pct,
     brentPrice > 0 ? Number(((brentChangeUsd / brentPrice) * 100).toFixed(2)) : 0
   );
 
-  const snapshotRet1d =
-    snapshotObj.ret_1d !== undefined ? parseNumber(snapshotObj.ret_1d, NaN) : NaN;
-  const derivedWtiChangeUsd = Number.isFinite(snapshotRet1d)
-    ? Number((wtiPrice * snapshotRet1d).toFixed(2))
+  const snapshotRet1dPct =
+    snapshotObj.ret_1d_pct !== undefined
+      ? parseNumber(snapshotObj.ret_1d_pct, NaN)
+      : snapshotObj.ret_1d !== undefined
+        ? Number((parseNumber(snapshotObj.ret_1d, NaN) * 100).toFixed(2))
+        : NaN;
+  const derivedWtiChangeUsd = Number.isFinite(snapshotRet1dPct)
+    ? Number(((wtiPrice * snapshotRet1dPct) / 100).toFixed(2))
     : 0;
 
   const wtiChangeUsd = parseNumber(
@@ -151,7 +161,7 @@ async function normalizeWebhookPayload(
     derivedWtiChangeUsd
   );
   const wtiChangePct = parseNumber(
-    wtiObj.changePct ?? wtiObj.change_pct ?? body.wti_change_pct ?? body.wtiChangePct,
+    wtiObj.changePct ?? wtiObj.change_pct ?? body.wti_change_pct ?? body.wtiChangePct ?? snapshotObj.wti_change_pct ?? snapshotRet1dPct,
     wtiPrice > 0 ? Number(((wtiChangeUsd / wtiPrice) * 100).toFixed(2)) : 0
   );
 
@@ -182,24 +192,43 @@ async function normalizeWebhookPayload(
       body.scored_catalysts ??
       body.news
   );
-  const newsDrivers: NewsDriver[] = Array.isArray(rawDrivers)
-    ? rawDrivers
-        .map((entry) => {
-          if (typeof entry === 'string') {
-            return { title: entry.trim(), impact: 'neutral' as NewsImpact };
-          }
-          const obj = entry as Record<string, unknown>;
-          const reasonStr = typeof obj.reason === 'string' ? obj.reason.replace(/^\[keyword-fallback\]\s*/i, '').trim() : '';
-          const reasonTitle = reasonStr.includes(' — ') ? reasonStr.split(' — ', 1)[0].trim() : '';
-          return {
-            title: String(obj.title ?? obj.headline ?? (reasonTitle || obj.text) ?? '').trim(),
-            impact: parseImpact(obj.impact ?? obj.oil_impact ?? obj.sentiment),
-            source: obj.source ? String(obj.source) : undefined,
-            url: obj.url ? String(obj.url) : undefined,
-          };
-        })
-        .filter((item) => item.title.length > 0)
-    : [];
+  const seenDriverKeys = new Set<string>();
+  const rawDriversList = Array.isArray(rawDrivers) ? rawDrivers : [];
+  const nonNoiseRawDrivers = rawDriversList.filter((entry) => {
+    if (typeof entry === 'string') return true;
+    const obj = entry as Record<string, unknown>;
+    return String(obj.catalyst ?? '').toLowerCase() !== 'noise';
+  });
+  const effectiveRawDrivers = nonNoiseRawDrivers.length > 0 ? nonNoiseRawDrivers : rawDriversList;
+
+  const newsDrivers: NewsDriver[] = effectiveRawDrivers
+    .map((entry) => {
+      if (typeof entry === 'string') {
+        const cleaned = entry.replace(/^\[[^\]]+\]\s*/g, '').trim();
+        return { title: cleaned, impact: 'neutral' as NewsImpact };
+      }
+      const obj = entry as Record<string, unknown>;
+      const reasonStr =
+        typeof obj.reason === 'string' ? obj.reason.replace(/^\[[^\]]+\]\s*/g, '').trim() : '';
+      const reasonTitle = reasonStr.includes(' — ') ? reasonStr.split(' — ', 1)[0].trim() : '';
+      const rawTitle = String(obj.title ?? obj.headline ?? (reasonTitle || obj.text) ?? '')
+        .replace(/^\[[^\]]+\]\s*/g, '')
+        .trim();
+      return {
+        title: rawTitle,
+        impact: parseImpact(obj.impact ?? obj.oil_impact ?? obj.sentiment),
+        source: obj.source ? String(obj.source) : undefined,
+        url: obj.url ? String(obj.url) : undefined,
+      };
+    })
+    .filter((item) => {
+      if (!item.title) return false;
+      const key = item.title.toLowerCase();
+      if (seenDriverKeys.has(key)) return false;
+      seenDriverKeys.add(key);
+      return true;
+    })
+    .slice(0, 6);
 
   const rawSeries = maybeJsonParse(chartObj.series ?? body.series ?? body.chartSeries);
   const series: ChartPoint[] | undefined = Array.isArray(rawSeries)
@@ -261,7 +290,11 @@ async function normalizeWebhookPayload(
       ? `WTI $${quantP10.toFixed(2)} – $${quantP90.toFixed(2)}${Number.isFinite(quantP50) ? ` (mediana $${quantP50.toFixed(2)})` : ''}`
       : undefined;
 
-  const derivedHorizon = Number.isFinite(quantHorizonDays) ? `${quantHorizonDays}d` : '24–48h';
+  const derivedHorizon = Number.isFinite(quantHorizonDays)
+    ? quantHorizonDays === 10
+      ? '2 tyg.'
+      : `${quantHorizonDays} dni`
+    : '24–48h';
 
   const derivedQuantSummary =
     quantForecastList.length > 0
@@ -269,15 +302,16 @@ async function normalizeWebhookPayload(
           .slice(0, 3)
           .map((fc) => {
             const h = parseNumber(fc.horizon_days, 1);
+            const hLabel = h === 10 ? '2 tyg.' : `${h} dni`;
             const pUp = parseNumber(fc.p_up, 0.5);
             const p50 = parseNumber(fc.p50_price, wtiPrice);
             const dirText = pUp >= 0.5 ? `${Math.round(pUp * 100)}% szans na wzrost` : `${Math.round((1 - pUp) * 100)}% szans na spadek`;
-            return `${h}d: ${dirText}, cel $${p50.toFixed(2)}`;
+            return `${hLabel}: ${dirText}, cel $${p50.toFixed(2)}`;
           })
           .join(' · ')
       : '';
 
-  const aiCommentary = String(
+  const rawAiCommentary = String(
     body.aiCommentary ??
       body.ai_commentary ??
       body.commentary ??
@@ -287,18 +321,64 @@ async function normalizeWebhookPayload(
       ''
   ).trim();
 
+  const seenCommentaryLines = new Set<string>();
+  const cleanedCommentaryLines = rawAiCommentary
+    .split(/\n+/)
+    .map((line) => line.replace(/^([•\-*]\s*)?\[[^\]]+\]\s*/g, '$1').trim())
+    .filter((line) => {
+      if (!line) return false;
+      const norm = line.replace(/^[•\-*]\s*/, '').toLowerCase();
+      if (seenCommentaryLines.has(norm)) return false;
+      seenCommentaryLines.add(norm);
+      return true;
+    });
+
+  const isOnlyGenericNoise =
+    cleanedCommentaryLines.length === 1 &&
+    cleanedCommentaryLines[0].toLowerCase().includes('wiadomość rynkowa bez wpływu na ropę');
+
+  const ret5dPct =
+    snapshotObj.ret_5d_pct !== undefined ? parseNumber(snapshotObj.ret_5d_pct, NaN) : NaN;
+  const fallbackModelCommentaryParts: string[] = [];
+  if (derivedQuantSummary) {
+    fallbackModelCommentaryParts.push(`• Prognoza modelu Oil Quant: ${derivedQuantSummary}.`);
+  }
+  if (Number.isFinite(ret5dPct)) {
+    const sign5d = ret5dPct > 0 ? '+' : '';
+    fallbackModelCommentaryParts.push(
+      `• Zmiana WTI za ostatnie 5 sesji: ${sign5d}${ret5dPct.toFixed(2)}%, spread Brent–WTI wynosi $${(brentPrice - wtiPrice).toFixed(2)}.`
+    );
+  }
+  if (isOnlyGenericNoise) {
+    fallbackModelCommentaryParts.push(
+      '• Przegląd wiadomości nie wykazał dziś pojedynczego silnego impulsu fundamentalnego; kierunek bazuje głównie na sygnale ilościowym.'
+    );
+  }
+
+  const aiCommentary =
+    !isOnlyGenericNoise && cleanedCommentaryLines.length > 0
+      ? cleanedCommentaryLines.join('\n')
+      : fallbackModelCommentaryParts.join('\n');
+
   const forecastSummary = String(
     forecastObj.summary ??
       body.forecast_summary ??
       body.forecastSummary ??
       body.prediction ??
-      (derivedQuantSummary || 'Raport przesłany bezpośrednio z bota Telegram.')
+      (derivedQuantSummary || 'Raport przesłany bezpośrednio z bota Oil Quant.')
   ).trim();
+
+  const directionHeadlinePrefix =
+    derivedDirection === 'up'
+      ? 'Sygnał wzrostowy'
+      : derivedDirection === 'down'
+        ? 'Sygnał spadkowy'
+        : 'Sygnał neutralny';
 
   const headline = String(
     body.headline ??
       body.title ??
-      `Raport Oil Quant: Brent $${brentPrice.toFixed(2)} / WTI $${wtiPrice.toFixed(2)}`
+      `${directionHeadlinePrefix} na ropie — Brent $${brentPrice.toFixed(2)} / WTI $${wtiPrice.toFixed(2)}`
   ).trim();
 
   return {

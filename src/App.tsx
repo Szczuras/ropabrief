@@ -213,15 +213,6 @@ export default function App() {
           <div className="flex items-center gap-4">
             <button
               type="button"
-              onClick={() => void loadData(true)}
-              disabled={refreshing}
-              className="inline-flex items-center gap-1.5 transition-colors hover:text-slate-900 dark:hover:text-white"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-              <span>Synchronizuj</span>
-            </button>
-            <button
-              type="button"
               onClick={toggleTheme}
               className="inline-flex items-center gap-1.5 transition-colors hover:text-slate-900 dark:hover:text-white"
             >

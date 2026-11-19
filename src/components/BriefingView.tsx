@@ -117,11 +117,34 @@ export function BriefingView({
   }, [reports, selectedReport]);
 
   const commentaryBlocks = useMemo(() => {
+    const seen = new Set<string>();
     return selectedReport.aiCommentary
       .split(/\n+/)
-      .map((line) => line.trim())
-      .filter(Boolean);
+      .map((line) => line.replace(/^([•\-*]\s*)?\[[^\]]+\]\s*/g, '$1').trim())
+      .filter((line) => {
+        if (!line) return false;
+        const norm = line.replace(/^[•\-*]\s*/, '').toLowerCase();
+        if (seen.has(norm)) return false;
+        seen.add(norm);
+        return true;
+      });
   }, [selectedReport.aiCommentary]);
+
+  const uniqueNewsDrivers = useMemo(() => {
+    const seen = new Set<string>();
+    return selectedReport.forecast.newsDrivers
+      .map((d) => ({
+        ...d,
+        title: d.title.replace(/^\[[^\]]+\]\s*/g, '').trim(),
+      }))
+      .filter((d) => {
+        if (!d.title) return false;
+        const key = d.title.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+  }, [selectedReport.forecast.newsDrivers]);
 
   const activeChartMode = chartMode === 'bot' && hasBotImage ? 'bot' : 'trend';
 
@@ -215,19 +238,25 @@ export function BriefingView({
                     {formatPrice(data.price)}
                   </p>
 
-                  <div className={`mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-medium tabular-nums sm:text-sm ${deltaClass}`}>
-                    <span className="inline-flex items-center gap-0.5">
-                      {isUp ? (
-                        <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      ) : isDown ? (
-                        <ArrowDownRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      ) : (
-                        <Minus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      )}
-                      {formatSignedUsd(data.changeUsd)}
-                    </span>
-                    <span className="opacity-80">({formatSignedPct(data.changePct)})</span>
-                  </div>
+                  {data.changeUsd !== 0 || data.changePct !== 0 ? (
+                    <div className={`mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-xs font-medium tabular-nums sm:text-sm ${deltaClass}`}>
+                      <span className="inline-flex items-center gap-0.5">
+                        {isUp ? (
+                          <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        ) : isDown ? (
+                          <ArrowDownRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <Minus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                        {formatSignedUsd(data.changeUsd)}
+                      </span>
+                      <span className="opacity-80">({formatSignedPct(data.changePct)})</span>
+                    </div>
+                  ) : (
+                    <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      Kurs z raportu
+                    </p>
+                  )}
 
                   {data.high !== undefined && data.low !== undefined && (
                     <p className="mt-3 border-t border-slate-100 pt-2.5 font-mono text-[11px] tabular-nums text-slate-500 sm:text-xs dark:border-slate-800/80 dark:text-slate-400">
@@ -298,38 +327,40 @@ export function BriefingView({
                   type="button"
                   onClick={() => setLightboxOpen(true)}
                   aria-label="Powiększ wykres"
-                  className="absolute right-2.5 bottom-2.5 flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-3 text-xs font-medium text-slate-800 shadow-sm backdrop-blur-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                  className="absolute right-2.5 bottom-2.5 flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-3 text-xs font-medium text-slate-800 shadow-sm backdrop-blur-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100 dark:hover:bg-slate-800"
                 >
                   <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Powiększ</span>
                 </button>
               </div>
-            ) : historySeries.length > 0 ? (
+            ) : historySeries.length >= 2 ? (
               <TrendChart
                 points={historySeries}
                 subtitle="Dotknij lub najedź na wykres, aby odczytać dokładny kurs Brent, WTI i spread."
               />
             ) : (
-              <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 py-12 text-center dark:border-slate-800">
+              <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 px-4 py-12 text-center dark:border-slate-800">
                 <BarChart3 className="h-6 w-6 text-slate-400" aria-hidden="true" />
                 <p className="text-sm text-slate-500 dark:text-slate-400">
-                  Ten raport nie zawiera załączonego wykresu.
+                  {activeChartMode === 'trend'
+                    ? 'Trend historyczny pojawi się po zapisaniu co najmniej 2 raportów z różnych dni.'
+                    : 'Ten raport nie zawiera załączonego wykresu.'}
                 </p>
               </div>
             )}
           </section>
 
-          {/* Gemini AI Commentary */}
+          {/* Report Commentary */}
           <section
-            aria-label="Komentarz Gemini AI"
+            aria-label="Podsumowanie raportu"
             className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-[#141921]"
           >
             <div className="mb-4 flex items-baseline justify-between gap-3">
               <h2 className="font-display text-base font-semibold text-slate-900 sm:text-lg dark:text-white">
-                Komentarz AI (Gemini)
+                Podsumowanie raportu
               </h2>
               <span className="text-xs text-slate-500 dark:text-slate-400">
-                Podsumowanie sesji
+                Analiza sesji
               </span>
             </div>
 
@@ -378,15 +409,15 @@ export function BriefingView({
           </section>
         </div>
 
-        {/* Right column: News-based Price Forecast & Market Drivers */}
+        {/* Right column: Quant Model Price Forecast & Market Drivers */}
         <aside className="space-y-6 lg:col-span-5">
           <section
-            aria-label="Prognoza ceny na podstawie newsów"
+            aria-label="Prognoza modelu Oil Quant"
             className="rounded-2xl border border-slate-200/90 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-[#141921]"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-base font-semibold text-slate-900 sm:text-lg dark:text-white">
-                Prognoza z newsów
+                Prognoza modelu Oil Quant
               </h2>
               <DirectionBadge direction={selectedReport.forecast.direction} />
             </div>
@@ -419,13 +450,13 @@ export function BriefingView({
                 Kluczowe impulsy z wiadomości
               </h3>
 
-              {selectedReport.forecast.newsDrivers.length === 0 ? (
+              {uniqueNewsDrivers.length === 0 ? (
                 <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                   Brak wyodrębnionych nagłówków newsów w tym raporcie.
                 </p>
               ) : (
                 <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800/80">
-                  {selectedReport.forecast.newsDrivers.map((driver, idx) => (
+                  {uniqueNewsDrivers.map((driver, idx) => (
                     <li key={`${driver.title}-${idx}`} className="py-3.5 first:pt-1 last:pb-0">
                       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
                         <ImpactIndicator impact={driver.impact} />

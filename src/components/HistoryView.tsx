@@ -175,20 +175,16 @@ export function HistoryView({
               const isSelected = report.id === selectedReportId;
 
               return (
-                <li key={report.id}>
-                  <div
-                    role="button"
-                    tabIndex={0}
+                <li
+                  key={report.id}
+                  className={`flex min-h-[72px] w-full flex-col gap-2 px-4 py-3 transition-colors hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:hover:bg-slate-800/40 ${
+                    isSelected ? 'bg-slate-50/80 dark:bg-slate-800/30' : ''
+                  }`}
+                >
+                  <button
+                    type="button"
                     onClick={() => onSelectAndOpen(report.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        onSelectAndOpen(report.id);
-                      }
-                    }}
-                    className={`flex min-h-[72px] w-full cursor-pointer flex-col gap-3 px-4 py-4 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-slate-900 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:hover:bg-slate-800/40 ${
-                      isSelected ? 'bg-slate-50/80 dark:bg-slate-800/30' : ''
-                    }`}
+                    className="flex min-w-0 flex-1 flex-col gap-3 py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:flex-row sm:items-center sm:justify-between dark:focus-visible:outline-slate-100"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -247,42 +243,40 @@ export function HistoryView({
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-4 sm:justify-end">
-                      <div className="flex items-center gap-4 font-mono text-xs tabular-nums sm:text-sm">
-                        <div className="text-left sm:text-right">
-                          <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                            Brent
-                          </span>
-                          <span className="font-semibold text-slate-900 dark:text-white">
-                            {formatPrice(report.brent.price)}
-                          </span>
-                        </div>
-                        <div className="text-left sm:text-right">
-                          <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                            WTI
-                          </span>
-                          <span className="font-semibold text-slate-900 dark:text-white">
-                            {formatPrice(report.wti.price)}
-                          </span>
-                        </div>
+                    <div className="flex items-center gap-4 font-mono text-xs tabular-nums sm:text-sm">
+                      <div className="text-left sm:text-right">
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                          Brent
+                        </span>
+                        <span className="font-semibold text-slate-900 dark:text-white">
+                          {formatPrice(report.brent.price)}
+                        </span>
                       </div>
-
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={(e) => handleDelete(e, report.id)}
-                          disabled={deletingId === report.id}
-                          aria-label={`Usuń raport z ${report.reportDate}`}
-                          className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-2 focus-visible:outline-slate-900 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                        <ChevronRight
-                          className="h-4 w-4 shrink-0 text-slate-400"
-                          aria-hidden="true"
-                        />
+                      <div className="text-left sm:text-right">
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                          WTI
+                        </span>
+                        <span className="font-semibold text-slate-900 dark:text-white">
+                          {formatPrice(report.wti.price)}
+                        </span>
                       </div>
                     </div>
+                  </button>
+
+                  <div className="flex items-center justify-end gap-1">
+                    <button
+                      type="button"
+                      onClick={(e) => handleDelete(e, report.id)}
+                      disabled={deletingId === report.id}
+                      aria-label={`Usuń raport z ${report.reportDate}`}
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-2 focus-visible:outline-slate-900 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                    <ChevronRight
+                      className="h-4 w-4 shrink-0 text-slate-400"
+                      aria-hidden="true"
+                    />
                   </div>
                 </li>
               );
