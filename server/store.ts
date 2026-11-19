@@ -344,8 +344,142 @@ async function createSampleReports(): Promise<DailyReport[]> {
 let initPromise: Promise<StoreSchema> | null = null;
 let writeQueue: Promise<void> = Promise.resolve();
 
+const GITHUB_REPO = (process.env.GITHUB_REPO || 'Szczuras/ropabrief').trim();
+const GITHUB_DATA_BRANCH = (process.env.GITHUB_DATA_BRANCH || 'report-data').trim();
+const GITHUB_STORE_FILE = 'store.json';
+
+function getGithubToken(): string {
+  return (process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim();
+}
+
+function githubHeaders(token: string): Record<string, string> {
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'RopaBrief-Store',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+}
+
+async function fetchRemoteStore(): Promise<StoreSchema | null> {
+  const token = getGithubToken();
+  if (!token || !GITHUB_REPO) return null;
+
+  try {
+    const url = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_STORE_FILE}?ref=${encodeURIComponent(GITHUB_DATA_BRANCH)}`;
+    const res = await fetch(url, { headers: githubHeaders(token) });
+    if (!res.ok) return null;
+
+    const data = (await res.json()) as { content?: string; encoding?: string };
+    if (!data.content) return null;
+
+    const raw = Buffer.from(data.content.replace(/\s+/g, ''), 'base64').toString('utf-8');
+    const parsed = JSON.parse(raw) as StoreSchema;
+    if (parsed && Array.isArray(parsed.reports) && typeof parsed.webhookToken === 'string') {
+      return parsed;
+    }
+  } catch (err) {
+    console.warn('Failed to fetch remote store from GitHub:', err);
+  }
+  return null;
+}
+
+async function ensureRemoteBranch(token: string): Promise<boolean> {
+  try {
+    const branchRes = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO}/git/ref/heads/${encodeURIComponent(GITHUB_DATA_BRANCH)}`,
+      { headers: githubHeaders(token) }
+    );
+    if (branchRes.ok) return true;
+
+    const repoRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO}`, {
+      headers: githubHeaders(token),
+    });
+    if (!repoRes.ok) return false;
+    const repoInfo = (await repoRes.json()) as { default_branch?: string };
+    const defaultBranch = repoInfo.default_branch || 'master';
+
+    const refRes = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO}/git/ref/heads/${encodeURIComponent(defaultBranch)}`,
+      { headers: githubHeaders(token) }
+    );
+    if (!refRes.ok) return false;
+    const refInfo = (await refRes.json()) as { object?: { sha?: string } };
+    const baseSha = refInfo.object?.sha;
+    if (!baseSha) return false;
+
+    const createRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/git/refs`, {
+      method: 'POST',
+      headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ref: `refs/heads/${GITHUB_DATA_BRANCH}`,
+        sha: baseSha,
+      }),
+    });
+    return createRes.ok || createRes.status === 422;
+  } catch (err) {
+    console.warn('Failed to ensure remote data branch on GitHub:', err);
+    return false;
+  }
+}
+
+async function pushRemoteStore(store: StoreSchema): Promise<void> {
+  const token = getGithubToken();
+  if (!token || !GITHUB_REPO) return;
+
+  try {
+    const branchReady = await ensureRemoteBranch(token);
+    if (!branchReady) return;
+
+    const fileUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_STORE_FILE}`;
+    let existingSha: string | undefined;
+
+    const getRes = await fetch(
+      `${fileUrl}?ref=${encodeURIComponent(GITHUB_DATA_BRANCH)}`,
+      { headers: githubHeaders(token) }
+    );
+    if (getRes.ok) {
+      const existing = (await getRes.json()) as { sha?: string };
+      existingSha = existing.sha;
+    }
+
+    const contentBase64 = Buffer.from(JSON.stringify(store, null, 2), 'utf-8').toString('base64');
+    const putRes = await fetch(fileUrl, {
+      method: 'PUT',
+      headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: `Sync RopaBrief store (${store.reports.length} reports)`,
+        content: contentBase64,
+        branch: GITHUB_DATA_BRANCH,
+        ...(existingSha ? { sha: existingSha } : {}),
+      }),
+    });
+
+    if (!putRes.ok) {
+      const errText = await putRes.text();
+      console.warn(`GitHub remote store sync returned ${putRes.status}: ${errText.slice(0, 200)}`);
+    }
+  } catch (err) {
+    console.warn('Failed to push remote store to GitHub:', err);
+  }
+}
+
+async function writeLocalStoreFile(store: StoreSchema): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  const tempPath = `${STORE_PATH}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  await fs.writeFile(tempPath, JSON.stringify(store, null, 2), 'utf-8');
+  await fs.rename(tempPath, STORE_PATH);
+}
+
 async function loadOrCreateStore(): Promise<StoreSchema> {
   await fs.mkdir(UPLOADS_DIR, { recursive: true });
+
+  const remoteStore = await fetchRemoteStore();
+  if (remoteStore) {
+    await writeLocalStoreFile(remoteStore);
+    return remoteStore;
+  }
+
   try {
     const raw = await fs.readFile(STORE_PATH, 'utf-8');
     const parsed = JSON.parse(raw) as StoreSchema;
@@ -353,14 +487,14 @@ async function loadOrCreateStore(): Promise<StoreSchema> {
       return parsed;
     }
   } catch {
-    // Store doesn't exist yet; seed below
+    // Store doesn't exist yet; initialize empty below
   }
 
   const initial: StoreSchema = {
     webhookToken: `rb_${crypto.randomBytes(20).toString('hex')}`,
     reports: [],
   };
-  await writeStore(initial);
+  await writeLocalStoreFile(initial);
   return initial;
 }
 
@@ -378,10 +512,8 @@ async function ensureStore(): Promise<StoreSchema> {
 
 async function writeStore(store: StoreSchema): Promise<void> {
   const op = async () => {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    const tempPath = `${STORE_PATH}.${crypto.randomBytes(6).toString('hex')}.tmp`;
-    await fs.writeFile(tempPath, JSON.stringify(store, null, 2), 'utf-8');
-    await fs.rename(tempPath, STORE_PATH);
+    await writeLocalStoreFile(store);
+    await pushRemoteStore(store);
   };
   writeQueue = writeQueue.then(op, op);
   await writeQueue;
@@ -422,18 +554,32 @@ export async function listReports(): Promise<DailyReport[]> {
 
 export async function upsertReport(report: DailyReport): Promise<DailyReport> {
   const store = await ensureStore();
-  // Replace a demo report for the same date when a real webhook/live report arrives
+  // Replace an existing report for the same date and source so daily re-runs update cleanly
   store.reports = store.reports.filter(
-    (item) => !(item.reportDate === report.reportDate && item.source === 'demo' && report.source !== 'demo')
+    (item) =>
+      !(item.reportDate === report.reportDate && (item.source === 'demo' || item.source === report.source))
   );
-  // If same ID exists, update in place; otherwise prepend
   const existingIdx = store.reports.findIndex((item) => item.id === report.id);
   if (existingIdx >= 0) {
     store.reports[existingIdx] = report;
   } else {
     store.reports.unshift(report);
   }
-  store.reports = sortReports(store.reports).slice(0, 120);
+  // Keep up to 30 reports total, and keep inline base64 charts on the latest 10 to stay well under GitHub's 1MB API limit
+  store.reports = sortReports(store.reports)
+    .slice(0, 30)
+    .map((item, idx) => {
+      if (idx >= 10 && item.chart?.imageUrl?.startsWith('data:image/')) {
+        return {
+          ...item,
+          chart: {
+            ...item.chart,
+            imageUrl: undefined,
+          },
+        };
+      }
+      return item;
+    });
   await writeStore(store);
   return report;
 }
@@ -457,8 +603,6 @@ export async function clearDemoReports(): Promise<number> {
 
 export async function saveBase64ChartImage(input: string): Promise<string | undefined> {
   if (!input || typeof input !== 'string') return undefined;
-  await fs.mkdir(UPLOADS_DIR, { recursive: true });
-
   let mimeType = 'image/png';
   let rawBase64 = input.trim();
 
@@ -468,20 +612,10 @@ export async function saveBase64ChartImage(input: string): Promise<string | unde
     rawBase64 = dataUrlMatch[2];
   }
 
-  const extMap: Record<string, string> = {
-    'image/png': 'png',
-    'image/jpeg': 'jpg',
-    'image/jpg': 'jpg',
-    'image/webp': 'webp',
-    'image/svg+xml': 'svg',
-  };
-  const ext = extMap[mimeType] ?? 'png';
-  const filename = `chart-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
   const buffer = Buffer.from(rawBase64, 'base64');
   if (buffer.length === 0) return undefined;
 
-  await fs.writeFile(path.join(UPLOADS_DIR, filename), buffer);
-  return `/api/uploads/${filename}`;
+  return `data:${mimeType};base64,${buffer.toString('base64')}`;
 }
 
 export async function saveGeneratedSvgChart(

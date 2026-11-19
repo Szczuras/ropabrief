@@ -246,7 +246,13 @@ async function normalizeWebhookPayload(
 
   let imageUrl: string | undefined;
   if (uploadedFile) {
-    imageUrl = `/api/uploads/${uploadedFile.filename}`;
+    try {
+      const buf = await fs.promises.readFile(uploadedFile.path);
+      const mime = uploadedFile.mimetype || 'image/png';
+      imageUrl = `data:${mime};base64,${buf.toString('base64')}`;
+    } catch {
+      imageUrl = `/api/uploads/${uploadedFile.filename}`;
+    }
   } else {
     const base64Input =
       (typeof chartObj.imageBase64 === 'string' && chartObj.imageBase64) ||
@@ -449,6 +455,11 @@ async function startServer() {
     res.sendFile(fullPath);
   });
 
+  // Lightweight health check for keep-alive pings
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, timestamp: new Date().toISOString() });
+  });
+
   // List all briefings
   app.get('/api/reports', async (_req, res) => {
     try {
@@ -549,6 +560,13 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`RopaBrief server listening on http://0.0.0.0:${PORT}`);
+
+    const externalUrl = (process.env.RENDER_EXTERNAL_URL || process.env.APP_URL || '').trim().replace(/\/$/, '');
+    if (isProduction && externalUrl && externalUrl.startsWith('http')) {
+      setInterval(() => {
+        fetch(`${externalUrl}/api/health`).catch(() => {});
+      }, 13 * 60 * 1000);
+    }
   });
 }
 
