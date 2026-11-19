@@ -381,38 +381,6 @@ async function startServer() {
     }
   });
 
-  // Webhook configuration details for the user's Telegram bot
-  app.get('/api/webhook/config', async (req, res) => {
-    try {
-      const [{ token, isEnvManaged }, reports] = await Promise.all([
-        getActiveWebhookToken(),
-        listReports(),
-      ]);
-      const botReports = reports.filter((r) => r.source === 'telegram-bot');
-      res.json({
-        webhookUrl: `${getBaseUrl(req)}/api/webhook/report`,
-        token,
-        isEnvManaged,
-        totalReports: reports.length,
-        lastReceivedAt: botReports[0]?.createdAt ?? null,
-      });
-    } catch (error) {
-      console.error('Failed to read webhook config:', error);
-      res.status(500).json({ error: 'Nie udało się pobrać konfiguracji webhooka.' });
-    }
-  });
-
-  // Rotate webhook bearer token
-  app.post('/api/webhook/rotate-token', async (_req, res) => {
-    try {
-      const result = await rotateWebhookToken();
-      res.json(result);
-    } catch (error) {
-      console.error('Failed to rotate webhook token:', error);
-      res.status(500).json({ error: 'Nie udało się wygenerować nowego tokenu.' });
-    }
-  });
-
   // Main webhook receiver for the user's Telegram bot (JSON or multipart/form-data)
   app.post(
     '/api/webhook/report',
@@ -458,92 +426,6 @@ async function startServer() {
       }
     }
   );
-
-  // One-click webhook simulator from the Integration view
-  app.post('/api/webhook/test', async (_req, res) => {
-    try {
-      const today = new Date().toISOString().slice(0, 10);
-      const jitter = Number(((Math.random() - 0.45) * 1.1).toFixed(2));
-      const brentPrice = Number((75.1 + jitter).toFixed(2));
-      const wtiPrice = Number((71.2 + jitter * 0.92).toFixed(2));
-      const brentChangeUsd = Number((0.65 + jitter * 0.5).toFixed(2));
-      const wtiChangeUsd = Number((0.58 + jitter * 0.45).toFixed(2));
-      const direction: ForecastDirection =
-        brentChangeUsd > 0.2 ? 'up' : brentChangeUsd < -0.2 ? 'down' : 'neutral';
-
-      const series: ChartPoint[] = [
-        { label: '08:00', brent: Number((brentPrice - brentChangeUsd).toFixed(2)), wti: Number((wtiPrice - wtiChangeUsd).toFixed(2)) },
-        { label: '10:00', brent: Number((brentPrice - brentChangeUsd * 0.7).toFixed(2)), wti: Number((wtiPrice - wtiChangeUsd * 0.72).toFixed(2)) },
-        { label: '12:00', brent: Number((brentPrice - brentChangeUsd * 0.45).toFixed(2)), wti: Number((wtiPrice - wtiChangeUsd * 0.4).toFixed(2)) },
-        { label: '14:00', brent: Number((brentPrice - brentChangeUsd * 0.25).toFixed(2)), wti: Number((wtiPrice - wtiChangeUsd * 0.2).toFixed(2)) },
-        { label: '16:00', brent: Number((brentPrice - brentChangeUsd * 0.08).toFixed(2)), wti: Number((wtiPrice - wtiChangeUsd * 0.05).toFixed(2)) },
-        { label: '18:00', brent: brentPrice, wti: wtiPrice },
-      ];
-
-      const chartUrl = await saveGeneratedSvgChart(today, series, brentPrice, wtiPrice);
-
-      const report: DailyReport = {
-        id: `bot-${today}-${crypto.randomBytes(3).toString('hex')}`,
-        reportDate: today,
-        createdAt: new Date().toISOString(),
-        source: 'telegram-bot',
-        headline:
-          direction === 'up'
-            ? 'Test webhooka: Brent i WTI zyskują po impulsie popytowym z raportu bota'
-            : direction === 'down'
-              ? 'Test webhooka: Cofnięcie Brent i WTI po realizacji zysków na sesji'
-              : 'Test webhooka: Stabilizacja Brent i WTI w wąskim kanale przed danymi',
-        brent: {
-          price: brentPrice,
-          changeUsd: brentChangeUsd,
-          changePct: Number(((brentChangeUsd / brentPrice) * 100).toFixed(2)),
-          high: Number((brentPrice + 0.45).toFixed(2)),
-          low: Number((brentPrice - 0.62).toFixed(2)),
-        },
-        wti: {
-          price: wtiPrice,
-          changeUsd: wtiChangeUsd,
-          changePct: Number(((wtiChangeUsd / wtiPrice) * 100).toFixed(2)),
-          high: Number((wtiPrice + 0.41).toFixed(2)),
-          low: Number((wtiPrice - 0.58).toFixed(2)),
-        },
-        spread: Number((brentPrice - wtiPrice).toFixed(2)),
-        forecast: {
-          direction,
-          confidence: 'Wysoka (71%)',
-          targetRange: `Brent ${(brentPrice + 0.4).toFixed(2)} – ${(brentPrice + 1.35).toFixed(2)} USD`,
-          horizon: '24–48h',
-          summary:
-            'Przykładowa prognoza dostarczona przez symulator webhooka bota Telegram. Po podłączeniu Twojego skryptu w tym miejscu pojawią się Twoje własne predykcje i nagłówki.',
-          newsDrivers: [
-            {
-              title: 'Odczyt zapasów ropy potwierdza zacieśnienie podaży fizycznej w USA',
-              impact: direction === 'down' ? 'bearish' : 'bullish',
-              source: 'Webhook Test (Bot)',
-            },
-            {
-              title: 'Spread Brent–WTI stabilny w pobliżu 3,90 USD/bbl — brak zaburzeń arbitrażu',
-              impact: 'neutral',
-              source: 'ICE / NYMEX',
-            },
-          ],
-        },
-        aiCommentary:
-          'Ten raport został zapisany dokładnie tą samą ścieżką, z której skorzysta Twój bot na Telegramie.\n\n• Wykres: Zapisany jako grafika na serwerze i wyświetlany w pełnej rozdzielczości w sekcji wykresu.\n• Komentarz AI: Zachowuje akapity oraz wypunktowania przesłane bezpośrednio z Gemini API w Twoim bocie.\n• Archiwum: Raport natychmiast trafił na początek historii i zaktualizował krzywą trendu.',
-        chart: {
-          imageUrl: chartUrl,
-          caption: `Wykres testowy z symulacji bota (${today})`,
-          series,
-        },
-      };
-
-      const saved = await upsertReport(report);
-      res.status(201).json({ ok: true, report: saved });
-    } catch (error) {
-      console.error('Webhook test failed:', error);
-      res.status(500).json({ error: 'Nie udało się wykonać testowej wysyłki webhooka.' });
-    }
-  });
 
   // Optional on-demand live briefing powered by Gemini + Google Search grounding
   app.post('/api/reports/generate-live', async (_req, res) => {

@@ -6,7 +6,6 @@ import {
   ExternalLink,
   Maximize2,
   Minus,
-  Plug,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
@@ -29,7 +28,6 @@ interface BriefingViewProps {
   reports: DailyReport[];
   selectedReport: DailyReport;
   onSelectReport: (id: string) => void;
-  onOpenIntegration: () => void;
 }
 
 function DirectionBadge({ direction }: { direction: ForecastDirection }) {
@@ -86,7 +84,6 @@ export function BriefingView({
   reports,
   selectedReport,
   onSelectReport,
-  onOpenIntegration,
 }: BriefingViewProps) {
   const [chartMode, setChartMode] = useState<'bot' | 'trend'>('bot');
   const [imgErrorId, setImgErrorId] = useState<string | null>(null);
@@ -176,19 +173,9 @@ export function BriefingView({
         </h1>
 
         {selectedReport.source === 'demo' && (
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-slate-600 dark:text-slate-400">
-            <span>
-              Przeglądasz przykładowy raport. Podłącz webhook ze swojego bota, aby zasilać briefing własnymi danymi.
-            </span>
-            <button
-              type="button"
-              onClick={onOpenIntegration}
-              className="inline-flex min-h-[36px] items-center gap-1.5 font-medium text-slate-900 underline decoration-slate-300 underline-offset-4 transition-colors hover:decoration-slate-900 whitespace-nowrap dark:text-white dark:decoration-slate-600 dark:hover:decoration-white"
-            >
-              <Plug className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Konfiguruj webhook</span>
-            </button>
-          </div>
+          <p className="pt-1 text-xs text-slate-600 dark:text-slate-400">
+            Przeglądasz przykładowy raport. Po nadejściu pierwszego raportu z bota zostanie on zastąpiony bieżącymi danymi.
+          </p>
         )}
       </header>
 

@@ -4,15 +4,13 @@ import {
   Clock,
   FileText,
   Moon,
-  Plug,
   RefreshCw,
   Sparkles,
   Sun,
 } from 'lucide-react';
 import { BriefingView } from './components/BriefingView';
 import { HistoryView } from './components/HistoryView';
-import { IntegrationView } from './components/IntegrationView';
-import type { ActiveTab, DailyReport, WebhookConfigInfo } from './types';
+import type { ActiveTab, DailyReport } from './types';
 
 function getInitialTheme(): 'light' | 'dark' {
   if (typeof window === 'undefined') return 'light';
@@ -26,7 +24,6 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>('briefing');
   const [reports, setReports] = useState<DailyReport[]>([]);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
-  const [webhookConfig, setWebhookConfig] = useState<WebhookConfigInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [generatingLive, setGeneratingLive] = useState(false);
@@ -52,10 +49,7 @@ export default function App() {
     setErrorMessage(null);
 
     try {
-      const [reportsRes, configRes] = await Promise.all([
-        fetch('/api/reports'),
-        fetch('/api/webhook/config'),
-      ]);
+      const reportsRes = await fetch('/api/reports');
 
       if (!reportsRes.ok) {
         throw new Error('Nie udało się pobrać listy raportów z serwera.');
@@ -68,11 +62,6 @@ export default function App() {
         if (prev && fetchedReports.some((r) => r.id === prev)) return prev;
         return fetchedReports[0]?.id ?? null;
       });
-
-      if (configRes.ok) {
-        const configJson = (await configRes.json()) as WebhookConfigInfo;
-        setWebhookConfig(configJson);
-      }
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : 'Wystąpił błąd połączenia z serwerem.'
@@ -114,39 +103,6 @@ export default function App() {
     }
   };
 
-  const handleSendTestWebhook = async () => {
-    setErrorMessage(null);
-    try {
-      const res = await fetch('/api/webhook/test', { method: 'POST' });
-      const data = (await res.json()) as { report?: DailyReport; error?: string };
-      if (!res.ok || !data.report) {
-        throw new Error(data.error || 'Błąd testowej wysyłki webhooka.');
-      }
-      await loadData(true);
-      setSelectedReportId(data.report.id);
-      setActiveTab('briefing');
-      showToast('Odebrano testowy raport przez webhook bota.');
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'Nie udało się przetestować webhooka.'
-      );
-    }
-  };
-
-  const handleRotateToken = async () => {
-    setErrorMessage(null);
-    try {
-      const res = await fetch('/api/webhook/rotate-token', { method: 'POST' });
-      if (!res.ok) throw new Error('Nie udało się wygenerować nowego tokenu.');
-      await loadData(true);
-      showToast('Wygenerowano nowy token autoryzacyjny webhooka.');
-    } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'Błąd rotacji tokenu.'
-      );
-    }
-  };
-
   const handleDeleteReport = async (id: string) => {
     setErrorMessage(null);
     try {
@@ -182,7 +138,6 @@ export default function App() {
   const navItems: Array<{ id: ActiveTab; label: string; icon: typeof FileText }> = [
     { id: 'briefing', label: 'Briefing', icon: FileText },
     { id: 'history', label: 'Historia', icon: Clock },
-    { id: 'integration', label: 'Integracja', icon: Plug },
   ];
 
   return (
@@ -277,9 +232,7 @@ export default function App() {
         {/* Desktop subtle utility bar (keeps top bar strictly 3-zone) */}
         <div className="mb-5 hidden items-center justify-between text-xs text-slate-500 md:flex dark:text-slate-400">
           <span>
-            {webhookConfig
-              ? `Raporty w bazie: ${webhookConfig.totalReports}`
-              : 'Ładowanie danych briefingu...'}
+            {`Raporty w bazie: ${reports.length}`}
           </span>
           <div className="flex items-center gap-4">
             <button
@@ -360,7 +313,6 @@ export default function App() {
               reports={reports}
               selectedReport={selectedReport}
               onSelectReport={(id) => setSelectedReportId(id)}
-              onOpenIntegration={() => setActiveTab('integration')}
             />
           ) : (
             <section className="rounded-2xl border border-slate-200/90 bg-white p-8 text-center sm:p-12 dark:border-slate-800 dark:bg-[#141921]">
@@ -368,23 +320,15 @@ export default function App() {
                 Brak zapisanych raportów
               </h1>
               <p className="mx-auto mt-2 max-w-md text-sm text-slate-600 dark:text-slate-400">
-                Wyślij pierwszy raport ze swojego bota Telegram na webhook albo wygeneruj aktualny
-                briefing rynkowy przez Gemini API.
+                Wyślij raport ze swojego bota Telegram albo wygeneruj aktualny briefing rynkowy przez
+                Gemini API.
               </p>
               <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                 <button
                   type="button"
-                  onClick={() => setActiveTab('integration')}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-medium text-white transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
-                >
-                  <Plug className="h-4 w-4" aria-hidden="true" />
-                  <span>Podłącz bota Telegram</span>
-                </button>
-                <button
-                  type="button"
                   onClick={handleGenerateLive}
                   disabled={generatingLive}
-                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 px-5 text-sm font-medium text-slate-800 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-medium text-white transition-colors hover:bg-slate-800 disabled:opacity-60 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-white"
                 >
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
                   <span>{generatingLive ? 'Generowanie...' : 'Generuj briefing (Gemini)'}</span>
@@ -392,7 +336,7 @@ export default function App() {
               </div>
             </section>
           )
-        ) : activeTab === 'history' ? (
+        ) : (
           <HistoryView
             reports={reports}
             selectedReportId={selectedReport?.id ?? null}
@@ -403,14 +347,6 @@ export default function App() {
             onDeleteReport={handleDeleteReport}
             onClearDemo={handleClearDemo}
           />
-        ) : (
-          <IntegrationView
-            config={webhookConfig}
-            onRotateToken={handleRotateToken}
-            onSendTestWebhook={handleSendTestWebhook}
-            onGenerateLiveBriefing={handleGenerateLive}
-            generatingLive={generatingLive}
-          />
         )}
       </main>
 
@@ -419,7 +355,7 @@ export default function App() {
         aria-label="Nawigacja mobilna"
         className="pb-safe fixed right-0 bottom-0 left-0 z-40 border-t border-slate-200/90 bg-white/95 backdrop-blur-md md:hidden dark:border-slate-800 dark:bg-[#141921]/95"
       >
-        <div className="grid h-14 grid-cols-3 items-center">
+        <div className="grid h-14 grid-cols-2 items-center">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;

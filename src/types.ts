@@ -68,4 +68,4 @@ export interface WebhookConfigInfo {
   lastReceivedAt: string | null;
 }
 
-export type ActiveTab = 'briefing' | 'history' | 'integration';
+export type ActiveTab = 'briefing' | 'history';
