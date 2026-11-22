@@ -59,7 +59,7 @@ export function ChartLightbox({
           </button>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#0B0F17] dark:border-slate-800">
           <img
             src={imageUrl}
             alt={caption || `Wykres notowań Brent i WTI z dnia ${reportDate}`}

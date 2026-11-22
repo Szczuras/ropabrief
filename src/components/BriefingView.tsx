@@ -430,7 +430,7 @@ export function BriefingView({
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
-                    Wykres z bota
+                    Grafika z bota (PNG)
                   </button>
                 )}
                 <button
@@ -442,13 +442,13 @@ export function BriefingView({
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                   }`}
                 >
-                  Trend historii
+                  Wykres interaktywny
                 </button>
               </div>
             </div>
 
             {activeChartMode === 'bot' && selectedReport.chart.imageUrl ? (
-              <div className="group relative overflow-hidden rounded-xl border border-slate-200/80 bg-white dark:border-slate-800">
+              <div className="group relative overflow-hidden rounded-xl border border-slate-200/80 bg-[#0B0F17] dark:border-slate-800">
                 <img
                   src={selectedReport.chart.imageUrl}
                   alt={selectedReport.chart.caption || `Wykres z raportu ${selectedReport.reportDate}`}
@@ -470,14 +470,16 @@ export function BriefingView({
             ) : historySeries.length >= 2 ? (
               <TrendChart
                 points={historySeries}
-                subtitle="Dotknij lub najedź na wykres, aby odczytać dokładny kurs Brent, WTI i spread."
+                horizons={selectedReport.forecast.horizons}
+                spotWti={selectedReport.wti.price}
+                subtitle="Dotknij lub najedź na wykres, aby odczytać kurs Brent, WTI, spread oraz prognozę Oil Quant."
               />
             ) : (
               <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 px-4 py-12 text-center dark:border-slate-800">
                 <BarChart3 className="h-6 w-6 text-slate-400" aria-hidden="true" />
                 <p className="text-sm text-slate-500 dark:text-slate-400">
                   {activeChartMode === 'trend'
-                    ? 'Trend historyczny pojawi się po zapisaniu co najmniej 2 raportów z różnych dni.'
+                    ? 'Wykres interaktywny pojawi się po zapisaniu co najmniej 2 raportów z różnych dni.'
                     : 'Ten raport nie zawiera załączonego wykresu.'}
                 </p>
               </div>
