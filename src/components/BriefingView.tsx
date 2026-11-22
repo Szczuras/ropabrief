@@ -197,7 +197,7 @@ export function BriefingView({
   selectedReport,
   onSelectReport,
 }: BriefingViewProps) {
-  const [chartMode, setChartMode] = useState<'bot' | 'trend'>('bot');
+  const [chartMode, setChartMode] = useState<'prices' | 'spread' | 'bot'>('prices');
   const [imgErrorId, setImgErrorId] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
@@ -278,7 +278,14 @@ export function BriefingView({
       });
   }, [selectedReport.forecast.newsDrivers]);
 
-  const activeChartMode = chartMode === 'bot' && hasBotImage ? 'bot' : 'trend';
+  const activeChartMode: 'prices' | 'spread' | 'bot' =
+    chartMode === 'bot' && hasBotImage
+      ? 'bot'
+      : historySeries.length < 2 && hasBotImage
+        ? 'bot'
+        : chartMode === 'spread'
+          ? 'spread'
+          : 'prices';
 
   return (
     <div className="space-y-6">
@@ -400,7 +407,7 @@ export function BriefingView({
             })}
           </section>
 
-          {/* Chart section (Bot generated chart image + interactive historical trend) */}
+          {/* Chart section (Unified 3-mode switcher: Interactive Prices+Forecast, Spread, Model PNG) */}
           <section
             aria-label="Wykres cen ropy"
             className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-6 dark:border-slate-800 dark:bg-[#141921]"
@@ -412,38 +419,61 @@ export function BriefingView({
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {activeChartMode === 'bot'
-                    ? selectedReport.chart.caption || 'Grafika wygenerowana przez bota'
-                    : historySeries.length >= 10
-                      ? 'Porównanie zamknięć Brent i WTI z ostatnich sesji'
-                      : 'Porównanie zamknięć Brent i WTI z archiwum raportów'}
+                    ? selectedReport.chart.caption || 'Wykres kwantylowy wygenerowany przez model Oil Quant'
+                    : activeChartMode === 'spread'
+                      ? 'Różnica kursów ICE Brent minus NYMEX WTI (USD / bbl)'
+                      : historySeries.length >= 10
+                        ? 'Ostatnie sesje Brent i WTI (USD / bbl) oraz prognoza kwantylowa WTI'
+                        : 'Porównanie zamknięć Brent i WTI z archiwum raportów'}
                 </p>
               </div>
 
-              <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
+              <div
+                role="tablist"
+                aria-label="Tryb wykresu"
+                className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeChartMode === 'prices'}
+                  onClick={() => setChartMode('prices')}
+                  className={`min-h-[34px] rounded-lg px-2.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 sm:px-3 ${
+                    activeChartMode === 'prices'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  Notowania
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeChartMode === 'spread'}
+                  onClick={() => setChartMode('spread')}
+                  className={`min-h-[34px] rounded-lg px-2.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 sm:px-3 ${
+                    activeChartMode === 'spread'
+                      ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white'
+                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                  }`}
+                >
+                  Spread
+                </button>
                 {hasBotImage && (
                   <button
                     type="button"
+                    role="tab"
+                    aria-selected={activeChartMode === 'bot'}
                     onClick={() => setChartMode('bot')}
-                    className={`min-h-[36px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                    className={`min-h-[34px] rounded-lg px-2.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 sm:px-3 ${
                       activeChartMode === 'bot'
                         ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white'
                         : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                     }`}
                   >
-                    Grafika z bota (PNG)
+                    PNG modelu
                   </button>
                 )}
-                <button
-                  type="button"
-                  onClick={() => setChartMode('trend')}
-                  className={`min-h-[36px] rounded-lg px-3 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    activeChartMode === 'trend'
-                      ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
-                  }`}
-                >
-                  Wykres interaktywny
-                </button>
               </div>
             </div>
 
@@ -452,6 +482,7 @@ export function BriefingView({
                 <img
                   src={selectedReport.chart.imageUrl}
                   alt={selectedReport.chart.caption || `Wykres z raportu ${selectedReport.reportDate}`}
+                  loading="lazy"
                   referrerPolicy="no-referrer"
                   onError={() => setImgErrorId(selectedReport.id)}
                   onClick={() => setLightboxOpen(true)}
@@ -469,18 +500,18 @@ export function BriefingView({
               </div>
             ) : historySeries.length >= 2 ? (
               <TrendChart
+                mode={activeChartMode === 'spread' ? 'spread' : 'prices'}
                 points={historySeries}
                 horizons={selectedReport.forecast.horizons}
                 spotWti={selectedReport.wti.price}
-                subtitle="Dotknij lub najedź na wykres, aby odczytać kurs Brent, WTI, spread oraz prognozę Oil Quant."
+                reportDate={selectedReport.reportDate}
+                subtitle="Przesuń palcem, najedź myszą lub użyj strzałek, aby odczytać dokładne notowania i przedziały P10–P90."
               />
             ) : (
               <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 px-4 py-12 text-center dark:border-slate-800">
                 <BarChart3 className="h-6 w-6 text-slate-400" aria-hidden="true" />
                 <p className="text-sm text-slate-500 dark:text-slate-400">
-                  {activeChartMode === 'trend'
-                    ? 'Wykres interaktywny pojawi się po zapisaniu co najmniej 2 raportów z różnych dni.'
-                    : 'Ten raport nie zawiera załączonego wykresu.'}
+                  Wykres interaktywny pojawi się po zapisaniu co najmniej 2 sesji rynkowych.
                 </p>
               </div>
             )}

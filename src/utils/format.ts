@@ -96,6 +96,10 @@ export interface ForecastOutcome {
   label: string;
   actualChangePct?: number;
   inTargetRange?: boolean;
+  evaluationType?: 'horizon' | 'interim';
+  sessionsElapsed?: number;
+  targetHorizonDays?: number;
+  evaluatedDate?: string;
 }
 
 function extractPrimaryWtiRange(report: DailyReport): { p10: number; p90: number } | null {
@@ -114,32 +118,82 @@ function extractPrimaryWtiRange(report: DailyReport): { p10: number; p90: number
   return null;
 }
 
+export function buildWtiPriceCalendar(reports: DailyReport[]): Array<{ date: string; wti: number }> {
+  const byDate = new Map<string, number>();
+  for (const r of reports) {
+    if (r.chart.series) {
+      for (const pt of r.chart.series) {
+        if (pt.date && Number.isFinite(pt.wti) && pt.wti > 0) {
+          byDate.set(pt.date, pt.wti);
+        }
+      }
+    }
+  }
+  for (const r of reports) {
+    if (r.reportDate && Number.isFinite(r.wti.price) && r.wti.price > 0) {
+      byDate.set(r.reportDate, r.wti.price);
+    }
+  }
+  return Array.from(byDate.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, wti]) => ({ date, wti }));
+}
+
+export function evaluateForecastAgainstCalendar(
+  report: DailyReport,
+  calendar: Array<{ date: string; wti: number }>
+): ForecastOutcome {
+  const targetHorizonDays = report.forecast.horizons?.[0]?.horizonDays ?? 5;
+  const futurePoints = calendar.filter((pt) => pt.date > report.reportDate);
+
+  if (futurePoints.length === 0) {
+    return {
+      status: 'pending',
+      label: `Oczekuje na kolejne sesje (cel T+${targetHorizonDays})`,
+      targetHorizonDays,
+    };
+  }
+
+  const isFullHorizon = futurePoints.length >= targetHorizonDays;
+  const targetPt = isFullHorizon
+    ? futurePoints[targetHorizonDays - 1]
+    : futurePoints[futurePoints.length - 1];
+  const sessionsElapsed = isFullHorizon ? targetHorizonDays : futurePoints.length;
+
+  const targetWti = targetPt.wti;
+  const diff = targetWti - report.wti.price;
+  const pct = report.wti.price > 0 ? Number(((diff / report.wti.price) * 100).toFixed(2)) : 0;
+  const range = extractPrimaryWtiRange(report);
+  const inTargetRange = range ? targetWti >= range.p10 && targetWti <= range.p90 : undefined;
+
+  let isHit = false;
+  if (report.forecast.direction === 'up') {
+    isHit = diff > 0;
+  } else if (report.forecast.direction === 'down') {
+    isHit = diff < 0;
+  } else {
+    // Neutral forecast considered accurate when move stays within +/- 0.8%
+    isHit = Math.abs(pct) <= 0.8;
+  }
+
+  return {
+    status: isHit ? 'hit' : 'miss',
+    label: isHit ? 'Trafiona' : 'Nietrafiona',
+    actualChangePct: pct,
+    inTargetRange,
+    evaluationType: isFullHorizon ? 'horizon' : 'interim',
+    sessionsElapsed,
+    targetHorizonDays,
+    evaluatedDate: targetPt.date,
+  };
+}
+
 export function evaluateForecastOutcome(
   report: DailyReport,
   nextChronologicalReport?: DailyReport
 ): ForecastOutcome {
-  if (!nextChronologicalReport) {
-    return { status: 'pending', label: 'Oczekuje na kolejną sesję' };
-  }
-
-  const nextWti = nextChronologicalReport.wti.price;
-  const diff = nextWti - report.wti.price;
-  const pct = report.wti.price > 0 ? Number(((diff / report.wti.price) * 100).toFixed(2)) : 0;
-  const range = extractPrimaryWtiRange(report);
-  const inTargetRange = range ? nextWti >= range.p10 && nextWti <= range.p90 : undefined;
-
-  if (report.forecast.direction === 'up') {
-    return diff > 0
-      ? { status: 'hit', label: 'Trafiona', actualChangePct: pct, inTargetRange }
-      : { status: 'miss', label: 'Nietrafiona', actualChangePct: pct, inTargetRange };
-  }
-  if (report.forecast.direction === 'down') {
-    return diff < 0
-      ? { status: 'hit', label: 'Trafiona', actualChangePct: pct, inTargetRange }
-      : { status: 'miss', label: 'Nietrafiona', actualChangePct: pct, inTargetRange };
-  }
-  // Neutral forecast considered accurate when move stays within +/- 0.8%
-  return Math.abs(pct) <= 0.8
-    ? { status: 'hit', label: 'Trafiona', actualChangePct: pct, inTargetRange }
-    : { status: 'miss', label: 'Nietrafiona', actualChangePct: pct, inTargetRange };
+  const calendar = nextChronologicalReport
+    ? buildWtiPriceCalendar([report, nextChronologicalReport])
+    : buildWtiPriceCalendar([report]);
+  return evaluateForecastAgainstCalendar(report, calendar);
 }

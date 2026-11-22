@@ -5,6 +5,8 @@ import dotenv from 'dotenv';
 import express from 'express';
 import multer from 'multer';
 import type {
+  BacktestHorizonMetrics,
+  BacktestSummary,
   ChartPoint,
   DailyReport,
   ForecastDirection,
@@ -15,9 +17,11 @@ import type {
   RegimeAnalog,
 } from './src/types.ts';
 import {
+  ensureLocalChartFile,
   getActiveWebhookToken,
   getUploadsDir,
-  listReports,
+  listReportsWithMeta,
+  persistChartBuffer,
   saveBase64ChartImage,
   saveGeneratedSvgChart,
   upsertReport,
@@ -346,8 +350,12 @@ async function normalizeWebhookPayload(
   if (uploadedFile) {
     try {
       const buf = await fs.promises.readFile(uploadedFile.path);
-      const mime = uploadedFile.mimetype || 'image/png';
-      imageUrl = `data:${mime};base64,${buf.toString('base64')}`;
+      const ext = path.extname(uploadedFile.filename || uploadedFile.originalname || '').toLowerCase() || '.png';
+      const safeExt = ['.png', '.jpg', '.jpeg', '.webp', '.svg'].includes(ext) ? ext : '.png';
+      const digest = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 10);
+      const chartFilename = `chart-${reportDate}-${digest}${safeExt}`;
+      imageUrl = await persistChartBuffer(chartFilename, buf);
+      await fs.promises.unlink(uploadedFile.path).catch(() => {});
     } catch {
       imageUrl = `/api/uploads/${uploadedFile.filename}`;
     }
@@ -360,7 +368,7 @@ async function normalizeWebhookPayload(
       (typeof body.chartImageBase64 === 'string' && body.chartImageBase64);
 
     if (base64Input) {
-      imageUrl = await saveBase64ChartImage(base64Input);
+      imageUrl = await saveBase64ChartImage(base64Input, reportDate);
     } else if (typeof chartObj.imageUrl === 'string' && chartObj.imageUrl.trim()) {
       imageUrl = chartObj.imageUrl.trim();
     } else if (typeof body.chart_url === 'string' && body.chart_url.trim()) {
@@ -559,6 +567,68 @@ async function normalizeWebhookPayload(
   const wtiHigh = parseNumber(wtiObj.high ?? body.wti_high ?? snapshotObj.wti_high, NaN);
   const wtiLow = parseNumber(wtiObj.low ?? body.wti_low ?? snapshotObj.wti_low, NaN);
 
+  const rawBacktest = maybeJsonParse(body.backtest) as Record<string, unknown> | undefined;
+  let backtest: BacktestSummary | undefined;
+  if (rawBacktest && typeof rawBacktest === 'object' && !Array.isArray(rawBacktest)) {
+    const rawPerHorizon = maybeJsonParse(rawBacktest.per_horizon ?? rawBacktest.horizons);
+    const entries: Array<Record<string, unknown>> = Array.isArray(rawPerHorizon)
+      ? (rawPerHorizon as Array<Record<string, unknown>>)
+      : rawPerHorizon && typeof rawPerHorizon === 'object'
+        ? Object.values(rawPerHorizon as Record<string, Record<string, unknown>>)
+        : [];
+    const btHorizons: BacktestHorizonMetrics[] = entries
+      .map((entry): BacktestHorizonMetrics | null => {
+        const horizonDays = Math.round(parseRawNumber(entry.horizon_days ?? entry.horizonDays, NaN));
+        const numPredictions = Math.round(parseRawNumber(entry.num_predictions ?? entry.numPredictions, NaN));
+        const dirAccRaw = parseRawNumber(entry.directional_accuracy ?? entry.directionalAccuracyPct, NaN);
+        const cov80Raw = parseRawNumber(entry.coverage_80 ?? entry.coverage80Pct, NaN);
+        const pinball = parseRawNumber(entry.mean_pinball_loss ?? entry.meanPinballLoss, NaN);
+        const sharpe = parseRawNumber(entry.sharpe_ratio ?? entry.sharpeRatio, 0);
+        const maxDdRaw = parseRawNumber(entry.max_drawdown ?? entry.maxDrawdownPct, 0);
+        const winRateRaw = parseRawNumber(entry.win_rate ?? entry.winRatePct, 0);
+        const numTrades = Math.round(parseRawNumber(entry.num_trades ?? entry.numTrades, 0));
+        const txCostBps = parseNumber(entry.tx_cost_bps ?? entry.txCostBps, 5);
+
+        if (!Number.isFinite(horizonDays) || !Number.isFinite(numPredictions) || numPredictions <= 0) {
+          return null;
+        }
+        const toPct = (v: number) =>
+          Number.isFinite(v) ? Number((Math.abs(v) <= 1 ? v * 100 : v).toFixed(1)) : 0;
+
+        return {
+          horizonDays,
+          horizonLabel: horizonDays === 10 || horizonDays === 14 ? '2 tyg.' : `${horizonDays} dni`,
+          numPredictions,
+          directionalAccuracyPct: toPct(dirAccRaw),
+          coverage80Pct: toPct(cov80Raw),
+          meanPinballLoss: Number.isFinite(pinball) ? Number(pinball.toFixed(4)) : 0,
+          sharpeRatio: Number.isFinite(sharpe) ? Number(sharpe.toFixed(2)) : 0,
+          maxDrawdownPct: toPct(maxDdRaw),
+          winRatePct: toPct(winRateRaw),
+          numTrades,
+          txCostBps,
+        };
+      })
+      .filter((item): item is BacktestHorizonMetrics => item !== null)
+      .sort((a, b) => a.horizonDays - b.horizonDays);
+
+    if (btHorizons.length > 0) {
+      const asOfStr = typeof rawBacktest.as_of === 'string' && rawBacktest.as_of.trim()
+        ? rawBacktest.as_of.trim()
+        : reportDate;
+      const trainWin = Math.round(parseRawNumber(rawBacktest.train_window_days, NaN));
+      const purgeDays = Math.round(parseRawNumber(rawBacktest.purge_days, NaN));
+      const txBps = parseNumber(rawBacktest.tx_cost_bps, NaN);
+      backtest = {
+        asOf: asOfStr,
+        ...(Number.isFinite(trainWin) ? { trainWindowDays: trainWin } : {}),
+        ...(Number.isFinite(purgeDays) ? { purgeDays } : {}),
+        ...(Number.isFinite(txBps) ? { txCostBps: txBps } : {}),
+        horizons: btHorizons,
+      };
+    }
+  }
+
   return {
     id: `bot-${reportDate}-${crypto.randomBytes(3).toString('hex')}`,
     reportDate,
@@ -608,26 +678,33 @@ async function normalizeWebhookPayload(
       caption:
         typeof chartObj.caption === 'string' && chartObj.caption.trim()
           ? chartObj.caption.trim()
-          : `Wykres z bota Telegram (${reportDate})`,
+          : `Wykres modelu Oil Quant (${reportDate})`,
       series: series && series.length >= 2 ? series : undefined,
     },
+    ...(backtest ? { backtest } : {}),
   };
 }
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
   app.use(express.json({ limit: '12mb' }));
   app.use(express.urlencoded({ extended: true, limit: '12mb' }));
 
-  // Serve uploaded chart images safely
-  app.get('/api/uploads/:filename', (req, res) => {
-    const safeName = path.basename(req.params.filename);
-    const fullPath = path.join(uploadsDir, safeName);
-    if (!fs.existsSync(fullPath)) {
-      res.status(404).json({ error: 'Nie znaleziono pliku wykresu.' });
-      return;
+  // Serve uploaded chart images safely (with GitHub write-through cache fallback for Render restarts)
+  app.get('/api/uploads/:filename', async (req, res) => {
+    try {
+      const fullPath = await ensureLocalChartFile(req.params.filename);
+      if (!fullPath) {
+        res.status(404).json({ error: 'Nie znaleziono pliku wykresu.' });
+        return;
+      }
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      res.sendFile(fullPath);
+    } catch (error) {
+      console.error('Failed to serve chart upload:', error);
+      res.status(500).json({ error: 'Nie udało się wczytać wykresu.' });
     }
-    res.sendFile(fullPath);
   });
 
   // Lightweight health check for keep-alive pings
@@ -635,11 +712,11 @@ async function startServer() {
     res.json({ ok: true, timestamp: new Date().toISOString() });
   });
 
-  // List all briefings
+  // List all briefings + latest walk-forward backtest calibration summary
   app.get('/api/reports', async (_req, res) => {
     try {
-      const reports = await listReports();
-      res.json({ reports });
+      const payload = await listReportsWithMeta();
+      res.json(payload);
     } catch (error) {
       console.error('Failed to list reports:', error);
       res.status(500).json({ error: 'Nie udało się odczytać zapisanych raportów.' });

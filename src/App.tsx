@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { BriefingView } from './components/BriefingView';
 import { HistoryView } from './components/HistoryView';
-import type { ActiveTab, DailyReport } from './types';
+import type { ActiveTab, BacktestSummary, DailyReport } from './types';
 
 function getInitialTheme(): 'light' | 'dark' {
   if (typeof window === 'undefined') return 'light';
@@ -22,6 +22,7 @@ export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const [activeTab, setActiveTab] = useState<ActiveTab>('briefing');
   const [reports, setReports] = useState<DailyReport[]>([]);
+  const [backtest, setBacktest] = useState<BacktestSummary | null>(null);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -45,9 +46,13 @@ export default function App() {
         throw new Error('Nie udało się pobrać listy raportów z serwera.');
       }
 
-      const reportsJson = (await reportsRes.json()) as { reports: DailyReport[] };
+      const reportsJson = (await reportsRes.json()) as {
+        reports: DailyReport[];
+        backtest?: BacktestSummary;
+      };
       const fetchedReports = reportsJson.reports ?? [];
       setReports(fetchedReports);
+      setBacktest(reportsJson.backtest ?? null);
       setSelectedReportId((prev) => {
         if (prev && fetchedReports.some((r) => r.id === prev)) return prev;
         return fetchedReports[0]?.id ?? null;
@@ -270,10 +275,12 @@ export default function App() {
         ) : (
           <HistoryView
             reports={reports}
+            backtest={backtest}
             selectedReportId={selectedReport?.id ?? null}
             onSelectAndOpen={(id) => {
               setSelectedReportId(id);
               setActiveTab('briefing');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
         )}

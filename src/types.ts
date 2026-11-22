@@ -78,6 +78,28 @@ export interface GroundingSource {
   uri: string;
 }
 
+export interface BacktestHorizonMetrics {
+  horizonDays: number;
+  horizonLabel: string;
+  numPredictions: number;
+  directionalAccuracyPct: number;
+  coverage80Pct: number;
+  meanPinballLoss: number;
+  sharpeRatio: number;
+  maxDrawdownPct: number;
+  winRatePct: number;
+  numTrades: number;
+  txCostBps: number;
+}
+
+export interface BacktestSummary {
+  asOf?: string;
+  trainWindowDays?: number;
+  purgeDays?: number;
+  txCostBps?: number;
+  horizons: BacktestHorizonMetrics[];
+}
+
 export interface DailyReport {
   id: string;
   reportDate: string; // YYYY-MM-DD
@@ -91,6 +113,7 @@ export interface DailyReport {
   aiCommentary: string;
   chart: ChartPayload;
   groundingSources?: GroundingSource[];
+  backtest?: BacktestSummary;
 }
 
 export interface WebhookConfigInfo {

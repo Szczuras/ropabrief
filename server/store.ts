@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type {
+  BacktestSummary,
   ChartPoint,
   DailyReport,
   ForecastDirection,
@@ -12,6 +13,7 @@ import type {
 interface StoreSchema {
   webhookToken: string;
   reports: DailyReport[];
+  latestBacktest?: BacktestSummary;
 }
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
@@ -115,6 +117,8 @@ let writeQueue: Promise<void> = Promise.resolve();
 const GITHUB_REPO = (process.env.GITHUB_REPO || 'Szczuras/ropabrief').trim();
 const GITHUB_DATA_BRANCH = (process.env.GITHUB_DATA_BRANCH || 'report-data').trim();
 const GITHUB_STORE_FILE = 'store.json';
+const GITHUB_CHARTS_DIR = 'charts';
+const inflightChartFetches = new Map<string, Promise<string | null>>();
 
 function getGithubToken(): string {
   return (process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '').trim();
@@ -230,6 +234,123 @@ async function pushRemoteStore(store: StoreSchema): Promise<void> {
   } catch (err) {
     console.warn('Failed to push remote store to GitHub:', err);
   }
+}
+
+async function pushRemoteChartBlob(filename: string, buffer: Buffer): Promise<boolean> {
+  const token = getGithubToken();
+  if (!token || !GITHUB_REPO) return false;
+
+  const safeName = path.basename(filename);
+  try {
+    const branchReady = await ensureRemoteBranch(token);
+    if (!branchReady) return false;
+
+    const fileUrl = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_CHARTS_DIR}/${encodeURIComponent(safeName)}`;
+    let existingSha: string | undefined;
+
+    const getRes = await fetch(
+      `${fileUrl}?ref=${encodeURIComponent(GITHUB_DATA_BRANCH)}`,
+      { headers: githubHeaders(token) }
+    );
+    if (getRes.ok) {
+      const existing = (await getRes.json()) as { sha?: string };
+      existingSha = existing.sha;
+    }
+
+    const putRes = await fetch(fileUrl, {
+      method: 'PUT',
+      headers: { ...githubHeaders(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: `Sync chart asset ${safeName}`,
+        content: buffer.toString('base64'),
+        branch: GITHUB_DATA_BRANCH,
+        ...(existingSha ? { sha: existingSha } : {}),
+      }),
+    });
+
+    if (!putRes.ok) {
+      const errText = await putRes.text();
+      console.warn(`GitHub chart sync for ${safeName} returned ${putRes.status}: ${errText.slice(0, 200)}`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn(`Failed to push chart ${safeName} to GitHub:`, err);
+    return false;
+  }
+}
+
+async function fetchRemoteChartBlob(filename: string): Promise<Buffer | null> {
+  const token = getGithubToken();
+  if (!token || !GITHUB_REPO) return null;
+
+  const safeName = path.basename(filename);
+  try {
+    const url = `https://api.github.com/repos/${GITHUB_REPO}/contents/${GITHUB_CHARTS_DIR}/${encodeURIComponent(safeName)}?ref=${encodeURIComponent(GITHUB_DATA_BRANCH)}`;
+    const res = await fetch(url, { headers: githubHeaders(token) });
+    if (!res.ok) return null;
+
+    const data = (await res.json()) as { content?: string; download_url?: string };
+    if (data.content) {
+      return Buffer.from(data.content.replace(/\s+/g, ''), 'base64');
+    }
+    if (data.download_url) {
+      const rawRes = await fetch(data.download_url, { headers: githubHeaders(token) });
+      if (rawRes.ok) {
+        return Buffer.from(await rawRes.arrayBuffer());
+      }
+    }
+  } catch (err) {
+    console.warn(`Failed to fetch chart ${safeName} from GitHub:`, err);
+  }
+  return null;
+}
+
+export async function persistChartBuffer(filename: string, buffer: Buffer): Promise<string> {
+  const safeName = path.basename(filename);
+  await fs.mkdir(UPLOADS_DIR, { recursive: true });
+  const targetPath = path.join(UPLOADS_DIR, safeName);
+  const tempPath = `${targetPath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  await fs.writeFile(tempPath, buffer);
+  await fs.rename(tempPath, targetPath);
+
+  const op = async () => {
+    await pushRemoteChartBlob(safeName, buffer);
+  };
+  writeQueue = writeQueue.then(op, op);
+  await writeQueue;
+  return `/api/uploads/${safeName}`;
+}
+
+export async function ensureLocalChartFile(filename: string): Promise<string | null> {
+  const safeName = path.basename(filename);
+  if (!safeName || safeName === '.' || safeName === '..') return null;
+
+  const fullPath = path.join(UPLOADS_DIR, safeName);
+  try {
+    await fs.access(fullPath);
+    return fullPath;
+  } catch {
+    // Cache miss on ephemeral disk — fetch once from report-data branch
+  }
+
+  const inflight = inflightChartFetches.get(safeName);
+  if (inflight) return inflight;
+
+  const task = (async (): Promise<string | null> => {
+    const buf = await fetchRemoteChartBlob(safeName);
+    if (!buf || buf.length === 0) return null;
+    await fs.mkdir(UPLOADS_DIR, { recursive: true });
+    const tempPath = `${fullPath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+    await fs.writeFile(tempPath, buf);
+    await fs.rename(tempPath, fullPath);
+    return fullPath;
+  })().finally(() => {
+    inflightChartFetches.delete(safeName);
+  });
+
+  inflightChartFetches.set(safeName, task);
+  return task;
 }
 
 async function writeLocalStoreFile(store: StoreSchema): Promise<void> {
@@ -461,6 +582,17 @@ export async function listReports(): Promise<DailyReport[]> {
   return enrichStoredReports(store.reports);
 }
 
+export async function listReportsWithMeta(): Promise<{
+  reports: DailyReport[];
+  backtest?: BacktestSummary;
+}> {
+  const store = await ensureStore();
+  const reports = enrichStoredReports(store.reports);
+  const backtest =
+    store.latestBacktest ?? reports.find((r) => r.backtest && r.backtest.horizons.length > 0)?.backtest;
+  return { reports, ...(backtest ? { backtest } : {}) };
+}
+
 export async function upsertReport(report: DailyReport): Promise<DailyReport> {
   const store = await ensureStore();
   // Replace an existing report for the same date and source so daily re-runs update cleanly
@@ -474,26 +606,45 @@ export async function upsertReport(report: DailyReport): Promise<DailyReport> {
   } else {
     store.reports.unshift(report);
   }
-  // Keep up to 30 reports total, and keep inline base64 charts on the latest 10 to stay well under GitHub's 1MB API limit
-  store.reports = sortReports(store.reports)
-    .slice(0, 30)
-    .map((item, idx) => {
-      if (idx >= 10 && item.chart?.imageUrl?.startsWith('data:image/')) {
-        return {
-          ...item,
-          chart: {
-            ...item.chart,
-            imageUrl: undefined,
-          },
-        };
-      }
-      return item;
-    });
+
+  if (report.backtest && report.backtest.horizons.length > 0) {
+    store.latestBacktest = report.backtest;
+  }
+
+  // Keep up to 30 reports total and decouple any legacy inline base64 PNGs to separate chart blobs
+  const trimmed = sortReports(store.reports).slice(0, 30);
+  const migrated: DailyReport[] = [];
+  for (const item of trimmed) {
+    if (item.chart?.imageUrl?.startsWith('data:image/')) {
+      const migratedUrl = await saveBase64ChartImage(item.chart.imageUrl, item.reportDate);
+      migrated.push({
+        ...item,
+        chart: {
+          ...item.chart,
+          imageUrl: migratedUrl ?? undefined,
+        },
+      });
+    } else {
+      migrated.push(item);
+    }
+  }
+  store.reports = migrated;
   await writeStore(store);
   return report;
 }
 
-export async function saveBase64ChartImage(input: string): Promise<string | undefined> {
+function extFromMimeType(mimeType: string): string {
+  const lower = mimeType.toLowerCase();
+  if (lower.includes('jpeg') || lower.includes('jpg')) return '.jpg';
+  if (lower.includes('webp')) return '.webp';
+  if (lower.includes('svg')) return '.svg';
+  return '.png';
+}
+
+export async function saveBase64ChartImage(
+  input: string,
+  reportDateHint?: string
+): Promise<string | undefined> {
   if (!input || typeof input !== 'string') return undefined;
   let mimeType = 'image/png';
   let rawBase64 = input.trim();
@@ -507,7 +658,13 @@ export async function saveBase64ChartImage(input: string): Promise<string | unde
   const buffer = Buffer.from(rawBase64, 'base64');
   if (buffer.length === 0) return undefined;
 
-  return `data:${mimeType};base64,${buffer.toString('base64')}`;
+  const digest = crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 10);
+  const safeDate =
+    reportDateHint && /^\d{4}-\d{2}-\d{2}$/.test(reportDateHint)
+      ? reportDateHint
+      : new Date().toISOString().slice(0, 10);
+  const filename = `chart-${safeDate}-${digest}${extFromMimeType(mimeType)}`;
+  return persistChartBuffer(filename, buffer);
 }
 
 export async function saveGeneratedSvgChart(
@@ -516,9 +673,9 @@ export async function saveGeneratedSvgChart(
   brentPrice: number,
   wtiPrice: number
 ): Promise<string> {
-  await fs.mkdir(UPLOADS_DIR, { recursive: true });
-  const filename = `chart-${reportDate}-${crypto.randomBytes(4).toString('hex')}.svg`;
   const svg = buildBotStyleChartSvg(reportDate, series, brentPrice, wtiPrice);
-  await fs.writeFile(path.join(UPLOADS_DIR, filename), svg, 'utf-8');
-  return `/api/uploads/${filename}`;
+  const buffer = Buffer.from(svg, 'utf-8');
+  const digest = crypto.createHash('sha256').update(buffer).digest('hex').slice(0, 8);
+  const filename = `chart-${reportDate}-${digest}.svg`;
+  return persistChartBuffer(filename, buffer);
 }
