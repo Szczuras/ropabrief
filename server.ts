@@ -17,13 +17,15 @@ import type {
   RegimeAnalog,
 } from './src/types.ts';
 import {
+  detectRasterImageExt,
   ensureLocalChartFile,
   getActiveWebhookToken,
   getUploadsDir,
+  isSafeChartFilename,
   listReportsWithMeta,
   persistChartBuffer,
+  sanitizeSafeChartUrl,
   saveBase64ChartImage,
-  saveGeneratedSvgChart,
   upsertReport,
 } from './server/store.ts';
 
@@ -35,19 +37,64 @@ const isProduction = process.env.NODE_ENV === 'production';
 const uploadsDir = getUploadsDir();
 fs.mkdirSync(uploadsDir, { recursive: true });
 
-const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, uploadsDir),
-  filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname || '').toLowerCase() || '.png';
-    const safeExt = ['.png', '.jpg', '.jpeg', '.webp', '.svg'].includes(ext) ? ext : '.png';
-    cb(null, `bot-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${safeExt}`);
+class ValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ValidationError';
+  }
+}
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024,
+    files: 1,
+    fields: 40,
+    fieldSize: 2 * 1024 * 1024,
   },
 });
 
-const upload = multer({
-  storage,
-  limits: { fileSize: 10 * 1024 * 1024 },
-});
+function timingSafeTokenEquals(a: string, b: string): boolean {
+  const hashA = crypto.createHash('sha256').update(a, 'utf-8').digest();
+  const hashB = crypto.createHash('sha256').update(b, 'utf-8').digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function createRateLimiter(options: { windowMs: number; max: number }) {
+  const hits = new Map<string, { count: number; resetAt: number }>();
+  const MAX_TRACKED_IPS = 5000;
+
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const now = Date.now();
+    const key = req.ip || req.socket.remoteAddress || 'unknown';
+    const current = hits.get(key);
+
+    if (!current || current.resetAt <= now) {
+      if (hits.size >= MAX_TRACKED_IPS) {
+        for (const [k, v] of hits) {
+          if (v.resetAt <= now) hits.delete(k);
+        }
+        if (hits.size >= MAX_TRACKED_IPS) {
+          const oldest = hits.keys().next().value;
+          if (oldest) hits.delete(oldest);
+        }
+      }
+      hits.set(key, { count: 1, resetAt: now + options.windowMs });
+      next();
+      return;
+    }
+
+    current.count += 1;
+    if (current.count > options.max) {
+      const retryAfterSec = Math.max(1, Math.ceil((current.resetAt - now) / 1000));
+      res.setHeader('Retry-After', String(retryAfterSec));
+      res.status(429).json({ error: 'Zbyt wiele żądań. Spróbuj ponownie za chwilę.' });
+      return;
+    }
+
+    next();
+  };
+}
 
 function parseNumber(value: unknown, fallback = 0): number {
   if (typeof value === 'number' && Number.isFinite(value)) return Number(value.toFixed(2));
@@ -121,16 +168,6 @@ function maybeJsonParse(value: unknown): unknown {
   return value;
 }
 
-function getBaseUrl(req: express.Request): string {
-  const envUrl = process.env.APP_URL?.trim();
-  if (envUrl && envUrl !== 'MY_APP_URL') {
-    return envUrl.replace(/\/$/, '');
-  }
-  const proto = (req.headers['x-forwarded-proto'] as string) || req.protocol || 'http';
-  const host = (req.headers['x-forwarded-host'] as string) || req.get('host') || `localhost:${PORT}`;
-  return `${proto}://${host}`;
-}
-
 async function normalizeWebhookPayload(
   rawBody: Record<string, unknown>,
   uploadedFile?: Express.Multer.File
@@ -165,7 +202,7 @@ async function normalizeWebhookPayload(
   );
 
   if (!Number.isFinite(brentPrice) || !Number.isFinite(wtiPrice)) {
-    throw new Error(
+    throw new ValidationError(
       'Wymagane są poprawne ceny Brent i WTI (np. brent.price i wti.price, lub spot_price i market_snapshot.brent_price).'
     );
   }
@@ -329,6 +366,7 @@ async function normalizeWebhookPayload(
   const rawSeries = maybeJsonParse(chartObj.series ?? body.series ?? body.chartSeries);
   const series: ChartPoint[] | undefined = Array.isArray(rawSeries)
     ? rawSeries
+        .slice(-90)
         .map((pt) => {
           const obj = pt as Record<string, unknown>;
           const dateVal =
@@ -336,7 +374,7 @@ async function normalizeWebhookPayload(
               ? obj.date.trim()
               : undefined;
           const point: ChartPoint = {
-            label: String(obj.label ?? obj.time ?? obj.date ?? ''),
+            label: String(obj.label ?? obj.time ?? obj.date ?? '').slice(0, 24),
             brent: parseNumber(obj.brent, NaN),
             wti: parseNumber(obj.wti, NaN),
           };
@@ -348,17 +386,16 @@ async function normalizeWebhookPayload(
 
   let imageUrl: string | undefined;
   if (uploadedFile) {
-    try {
-      const buf = await fs.promises.readFile(uploadedFile.path);
-      const ext = path.extname(uploadedFile.filename || uploadedFile.originalname || '').toLowerCase() || '.png';
-      const safeExt = ['.png', '.jpg', '.jpeg', '.webp', '.svg'].includes(ext) ? ext : '.png';
-      const digest = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 10);
-      const chartFilename = `chart-${reportDate}-${digest}${safeExt}`;
-      imageUrl = await persistChartBuffer(chartFilename, buf);
-      await fs.promises.unlink(uploadedFile.path).catch(() => {});
-    } catch {
-      imageUrl = `/api/uploads/${uploadedFile.filename}`;
+    const buf = uploadedFile.buffer;
+    const verifiedExt = detectRasterImageExt(buf);
+    if (!verifiedExt) {
+      throw new ValidationError(
+        'Nieprawidłowy format pliku wykresu. Dozwolone są wyłącznie obrazy PNG, JPEG lub WEBP.'
+      );
     }
+    const digest = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 10);
+    const chartFilename = `chart-${reportDate}-${digest}${verifiedExt}`;
+    imageUrl = await persistChartBuffer(chartFilename, buf);
   } else {
     const base64Input =
       (typeof chartObj.imageBase64 === 'string' && chartObj.imageBase64) ||
@@ -370,15 +407,14 @@ async function normalizeWebhookPayload(
     if (base64Input) {
       imageUrl = await saveBase64ChartImage(base64Input, reportDate);
     } else if (typeof chartObj.imageUrl === 'string' && chartObj.imageUrl.trim()) {
-      imageUrl = chartObj.imageUrl.trim();
+      imageUrl = sanitizeSafeChartUrl(chartObj.imageUrl);
     } else if (typeof body.chart_url === 'string' && body.chart_url.trim()) {
-      imageUrl = body.chart_url.trim();
-    } else if (series && series.length >= 2) {
-      imageUrl = await saveGeneratedSvgChart(reportDate, series, brentPrice, wtiPrice);
+      imageUrl = sanitizeSafeChartUrl(body.chart_url);
     }
   }
 
   const horizons: QuantHorizonForecast[] = quantForecastList
+    .slice(0, 6)
     .map((fc) => {
       const horizonDays = Math.round(parseRawNumber(fc.horizon_days, NaN));
       const pUpRaw = parseRawNumber(fc.p_up, NaN);
@@ -536,10 +572,11 @@ async function normalizeWebhookPayload(
     );
   }
 
-  const aiCommentary =
+  const aiCommentary = (
     !isOnlyGenericNoise && cleanedCommentaryLines.length > 0
       ? cleanedCommentaryLines.join('\n')
-      : fallbackModelCommentaryParts.join('\n');
+      : fallbackModelCommentaryParts.join('\n')
+  ).slice(0, 4000);
 
   const forecastSummary = String(
     forecastObj.summary ??
@@ -547,7 +584,9 @@ async function normalizeWebhookPayload(
       body.forecastSummary ??
       body.prediction ??
       (derivedQuantSummary || 'Raport przesłany bezpośrednio z bota Oil Quant.')
-  ).trim();
+  )
+    .trim()
+    .slice(0, 1000);
 
   const directionHeadlinePrefix =
     derivedDirection === 'up'
@@ -560,7 +599,9 @@ async function normalizeWebhookPayload(
     body.headline ??
       body.title ??
       `${directionHeadlinePrefix} na ropie — Brent $${brentPrice.toFixed(2)} / WTI $${wtiPrice.toFixed(2)}`
-  ).trim();
+  )
+    .trim()
+    .slice(0, 240);
 
   const brentHigh = parseNumber(brentObj.high ?? body.brent_high ?? snapshotObj.brent_high, NaN);
   const brentLow = parseNumber(brentObj.low ?? body.brent_low ?? snapshotObj.brent_low, NaN);
@@ -677,7 +718,7 @@ async function normalizeWebhookPayload(
       imageUrl,
       caption:
         typeof chartObj.caption === 'string' && chartObj.caption.trim()
-          ? chartObj.caption.trim()
+          ? chartObj.caption.trim().slice(0, 200)
           : `Wykres modelu Oil Quant (${reportDate})`,
       series: series && series.length >= 2 ? series : undefined,
     },
@@ -685,22 +726,99 @@ async function normalizeWebhookPayload(
   };
 }
 
+async function requireWebhookAuth(
+  req: express.Request,
+  res: express.Response,
+  next: express.NextFunction
+) {
+  try {
+    const { token } = await getActiveWebhookToken();
+    if (!token) {
+      res.status(503).json({
+        error: 'Odbiór webhooków jest wyłączony: brak skonfigurowanego WEBHOOK_SECRET na serwerze.',
+      });
+      return;
+    }
+
+    const authHeader = req.headers.authorization || '';
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const headerToken = String(req.headers['x-webhook-token'] || '').trim();
+    const providedToken = bearerToken || headerToken;
+
+    if (!providedToken || !timingSafeTokenEquals(providedToken, token)) {
+      res.status(401).json({
+        error:
+          'Nieprawidłowy lub brakujący token autoryzacyjny. Przekaż nagłówek Authorization: Bearer <TOKEN>.',
+      });
+      return;
+    }
+
+    next();
+  } catch (error) {
+    console.error('Webhook auth middleware error:', error);
+    res.status(500).json({ error: 'Błąd weryfikacji autoryzacji.' });
+  }
+}
+
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '12mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '12mb' }));
 
-  // Serve uploaded chart images safely (with GitHub write-through cache fallback for Render restarts)
-  app.get('/api/uploads/:filename', async (req, res) => {
+  // Defense-in-depth HTTP security headers
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    if (isProduction) {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+      res.setHeader(
+        'Content-Security-Policy',
+        [
+          "default-src 'self'",
+          "script-src 'self'",
+          "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+          "font-src 'self' https://fonts.gstatic.com",
+          "img-src 'self' data: https:",
+          "connect-src 'self'",
+          "frame-ancestors 'none'",
+          "object-src 'none'",
+          "base-uri 'self'",
+          "form-action 'self'",
+        ].join('; ')
+      );
+    }
+    next();
+  });
+
+  const reportsLimiter = createRateLimiter({ windowMs: 60_000, max: 120 });
+  const uploadsLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
+  const webhookLimiter = createRateLimiter({ windowMs: 60_000, max: 20 });
+
+  // Tight default body limits; larger payload limit is scoped exclusively to authenticated webhook calls
+  const defaultJsonParser = express.json({ limit: '100kb' });
+  const webhookJsonParser = express.json({ limit: '10mb' });
+  const webhookUrlEncodedParser = express.urlencoded({ extended: true, limit: '10mb' });
+
+  // Serve uploaded chart images safely (strict allowlist + sandbox CSP + GitHub write-through cache)
+  app.get('/api/uploads/:filename', uploadsLimiter, async (req, res) => {
     try {
-      const fullPath = await ensureLocalChartFile(req.params.filename);
+      const filename = String(req.params.filename || '');
+      if (!isSafeChartFilename(filename)) {
+        res.status(404).json({ error: 'Nie znaleziono pliku wykresu.' });
+        return;
+      }
+      const fullPath = await ensureLocalChartFile(filename);
       if (!fullPath) {
         res.status(404).json({ error: 'Nie znaleziono pliku wykresu.' });
         return;
       }
+      res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
       res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      res.sendFile(fullPath);
+      res.sendFile(fullPath, { dotfiles: 'deny' });
     } catch (error) {
       console.error('Failed to serve chart upload:', error);
       res.status(500).json({ error: 'Nie udało się wczytać wykresu.' });
@@ -709,13 +827,15 @@ async function startServer() {
 
   // Lightweight health check for keep-alive pings
   app.get('/api/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     res.json({ ok: true, timestamp: new Date().toISOString() });
   });
 
   // List all briefings + latest walk-forward backtest calibration summary
-  app.get('/api/reports', async (_req, res) => {
+  app.get('/api/reports', reportsLimiter, async (_req, res) => {
     try {
       const payload = await listReportsWithMeta();
+      res.setHeader('Cache-Control', 'no-store');
       res.json(payload);
     } catch (error) {
       console.error('Failed to list reports:', error);
@@ -723,31 +843,21 @@ async function startServer() {
     }
   });
 
-  // Main webhook receiver for the user's Telegram bot (JSON or multipart/form-data)
+  // Main webhook receiver (auth & rate-limit run strictly BEFORE body/multipart parsing)
   app.post(
     '/api/webhook/report',
+    webhookLimiter,
+    requireWebhookAuth,
+    webhookJsonParser,
+    webhookUrlEncodedParser,
     upload.fields([
       { name: 'chart', maxCount: 1 },
       { name: 'image', maxCount: 1 },
       { name: 'photo', maxCount: 1 },
       { name: 'file', maxCount: 1 },
     ]),
-    async (req, res) => {
+    async (req, res, next) => {
       try {
-        const { token } = await getActiveWebhookToken();
-        const authHeader = req.headers.authorization || '';
-        const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
-        const headerToken = String(req.headers['x-webhook-token'] || '').trim();
-        const providedToken = bearerToken || headerToken;
-
-        if (!providedToken || providedToken !== token) {
-          res.status(401).json({
-            error:
-              'Nieprawidłowy lub brakujący token autoryzacyjny. Przekaż nagłówek Authorization: Bearer <TOKEN>.',
-          });
-          return;
-        }
-
         const filesMap = req.files as Record<string, Express.Multer.File[]> | undefined;
         const uploadedFile =
           filesMap?.chart?.[0] ||
@@ -760,12 +870,56 @@ async function startServer() {
           uploadedFile
         );
         const saved = await upsertReport(report);
+        res.setHeader('Cache-Control', 'no-store');
         res.status(201).json({ ok: true, report: saved });
       } catch (error) {
-        const message =
-          error instanceof Error ? error.message : 'Błąd przetwarzania danych webhooka.';
-        res.status(400).json({ error: message });
+        if (error instanceof ValidationError) {
+          res.status(400).json({ error: error.message });
+          return;
+        }
+        next(error);
       }
+    }
+  );
+
+  // Unknown API routes return JSON 404 rather than SPA HTML
+  app.use('/api', defaultJsonParser, (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(404).json({ error: 'Nie znaleziono zasobu API.' });
+  });
+
+  // Centralized JSON error handler for Multer, body-parser, and unexpected route errors
+  app.use(
+    (
+      err: unknown,
+      _req: express.Request,
+      res: express.Response,
+      next: express.NextFunction
+    ) => {
+      if (res.headersSent) {
+        next(err);
+        return;
+      }
+      if (err instanceof multer.MulterError) {
+        const status = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+        res.status(status).json({ error: 'Nieprawidłowy lub zbyt duży plik załącznika.' });
+        return;
+      }
+      if (
+        err &&
+        typeof err === 'object' &&
+        'type' in err &&
+        (err as { type?: string }).type === 'entity.too.large'
+      ) {
+        res.status(413).json({ error: 'Przekroczono maksymalny rozmiar żądania.' });
+        return;
+      }
+      if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
+        res.status(400).json({ error: 'Nieprawidłowy format JSON w treści żądania.' });
+        return;
+      }
+      console.error('Unhandled server error:', err);
+      res.status(500).json({ error: 'Wewnętrzny błąd serwera.' });
     }
   );
 
@@ -788,9 +942,9 @@ async function startServer() {
     console.log(`RopaBrief server listening on http://0.0.0.0:${PORT}`);
 
     const externalUrl = (process.env.RENDER_EXTERNAL_URL || process.env.APP_URL || '').trim().replace(/\/$/, '');
-    if (isProduction && externalUrl && externalUrl.startsWith('http')) {
+    if (isProduction && externalUrl && externalUrl.startsWith('https://')) {
       setInterval(() => {
-        fetch(`${externalUrl}/api/health`).catch(() => {});
+        fetch(`${externalUrl}/api/health`, { signal: AbortSignal.timeout(10_000) }).catch(() => {});
       }, 13 * 60 * 1000);
     }
   });

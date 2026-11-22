@@ -37,8 +37,8 @@ npm run dev      # Local Express + Vite dev server on http://localhost:3000
 
 | Variable | Description |
 |---|---|
-| `WEBHOOK_SECRET` | Bearer token required by `POST /api/webhook/report` |
-| `GITHUB_TOKEN` | GitHub PAT with `repo` access for `report-data` persistence |
+| `WEBHOOK_SECRET` | Required bearer token (≥32 chars) for `POST /api/webhook/report` (fails closed with `503` if unset) |
+| `GITHUB_TOKEN` | Fine-Grained PAT scoped strictly to the persistence repo (`Contents: Read & write`; protect `master` via branch rulesets) |
 | `GITHUB_REPO` | Target repository for persistence (default: `Szczuras/ropabrief`) |
 | `GITHUB_DATA_BRANCH` | Persistence branch name (default: `report-data`) |
 | `PORT` | Server port (default: `3000`) |

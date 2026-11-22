@@ -112,6 +112,42 @@ export function getImpactLabel(impact: NewsImpact): string {
   }
 }
 
+const SAFE_UPLOAD_IMAGE_RE =
+  /^\/api\/uploads\/(?:chart-\d{4}-\d{2}-\d{2}-[a-f0-9]{8,16}|bot-\d{10,16}-[a-f0-9]{8,16})\.(?:png|jpe?g|webp)$/i;
+
+export function toSafeExternalUrl(raw?: string): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.startsWith('//')) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Reject malformed URLs
+  }
+  return null;
+}
+
+export function toSafeImageUrl(raw?: string): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (SAFE_UPLOAD_IMAGE_RE.test(trimmed)) {
+    return trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    // Reject malformed URLs
+  }
+  return null;
+}
+
 export interface ForecastOutcome {
   status: 'hit' | 'miss' | 'pending';
   label: string;

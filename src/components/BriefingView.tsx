@@ -29,6 +29,8 @@ import {
   getDirectionLabel,
   getImpactLabel,
   getSourceLabel,
+  toSafeExternalUrl,
+  toSafeImageUrl,
 } from '../utils/format';
 import { ChartLightbox } from './ChartLightbox';
 import { TrendChart } from './TrendChart';
@@ -249,8 +251,11 @@ export function BriefingView({
     }
   };
 
-  const hasBotImage =
-    Boolean(selectedReport.chart.imageUrl) && imgErrorId !== selectedReport.id;
+  const safeChartImageUrl = useMemo(
+    () => toSafeImageUrl(selectedReport.chart.imageUrl),
+    [selectedReport.chart.imageUrl]
+  );
+  const hasBotImage = Boolean(safeChartImageUrl) && imgErrorId !== selectedReport.id;
 
   const displayedDateReports = useMemo(() => {
     const slice = reports.slice(0, 14);
@@ -648,10 +653,10 @@ export function BriefingView({
               </div>
             </div>
 
-            {activeChartMode === 'bot' && selectedReport.chart.imageUrl ? (
+            {activeChartMode === 'bot' && safeChartImageUrl ? (
               <div className="group relative overflow-hidden rounded-xl border border-slate-200/80 bg-[#0B0F17] dark:border-slate-800">
                 <img
-                  src={selectedReport.chart.imageUrl}
+                  src={safeChartImageUrl}
                   alt={selectedReport.chart.caption || `Wykres z raportu ${selectedReport.reportDate}`}
                   loading="lazy"
                   referrerPolicy="no-referrer"
@@ -729,18 +734,28 @@ export function BriefingView({
                   Źródła rynkowe wykorzystane w analizie
                 </p>
                 <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs">
-                  {selectedReport.groundingSources.slice(0, 5).map((src) => (
-                    <a
-                      key={src.uri}
-                      href={src.uri}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-slate-700 underline decoration-slate-300 underline-offset-3 transition-colors hover:text-slate-950 hover:decoration-slate-900 dark:text-slate-300 dark:decoration-slate-700 dark:hover:text-white"
-                    >
-                      <span className="max-w-[220px] truncate">{src.title}</span>
-                      <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
-                    </a>
-                  ))}
+                  {selectedReport.groundingSources.slice(0, 5).map((src) => {
+                    const safeUri = toSafeExternalUrl(src.uri);
+                    if (!safeUri) {
+                      return (
+                        <span key={src.title} className="max-w-[220px] truncate text-slate-600 dark:text-slate-400">
+                          {src.title}
+                        </span>
+                      );
+                    }
+                    return (
+                      <a
+                        key={safeUri}
+                        href={safeUri}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-slate-700 underline decoration-slate-300 underline-offset-3 transition-colors hover:text-slate-950 hover:decoration-slate-900 dark:text-slate-300 dark:decoration-slate-700 dark:hover:text-white"
+                      >
+                        <span className="max-w-[220px] truncate">{src.title}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      </a>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -951,24 +966,30 @@ export function BriefingView({
                           </span>
                         )}
                       </div>
-                      {driver.url ? (
-                        <a
-                          href={driver.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="group inline-flex items-start gap-1.5 text-sm font-medium leading-snug text-slate-800 transition-colors hover:text-slate-950 dark:text-slate-200 dark:hover:text-white"
-                        >
-                          <span>{driver.title}</span>
-                          <ExternalLink
-                            className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100"
-                            aria-hidden="true"
-                          />
-                        </a>
-                      ) : (
-                        <p className="text-sm font-medium leading-snug text-slate-800 dark:text-slate-200">
-                          {driver.title}
-                        </p>
-                      )}
+                      {(() => {
+                        const safeDriverUrl = toSafeExternalUrl(driver.url);
+                        if (safeDriverUrl) {
+                          return (
+                            <a
+                              href={safeDriverUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="group inline-flex items-start gap-1.5 text-sm font-medium leading-snug text-slate-800 transition-colors hover:text-slate-950 dark:text-slate-200 dark:hover:text-white"
+                            >
+                              <span>{driver.title}</span>
+                              <ExternalLink
+                                className="mt-0.5 h-3.5 w-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100"
+                                aria-hidden="true"
+                              />
+                            </a>
+                          );
+                        }
+                        return (
+                          <p className="text-sm font-medium leading-snug text-slate-800 dark:text-slate-200">
+                            {driver.title}
+                          </p>
+                        );
+                      })()}
                       {driver.summary && (
                         <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                           {driver.summary}
@@ -983,9 +1004,9 @@ export function BriefingView({
         </aside>
       </div>
 
-      {lightboxOpen && selectedReport.chart.imageUrl && (
+      {lightboxOpen && hasBotImage && safeChartImageUrl && (
         <ChartLightbox
-          imageUrl={selectedReport.chart.imageUrl}
+          imageUrl={safeChartImageUrl}
           caption={selectedReport.chart.caption}
           reportDate={selectedReport.reportDate}
           brentPrice={selectedReport.brent.price}

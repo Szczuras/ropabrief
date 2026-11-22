@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { formatPrice, formatShortDate } from '../utils/format';
 
@@ -20,6 +20,11 @@ export function ChartLightbox({
   onClose,
 }: ChartLightboxProps) {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [imageUrl]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -72,12 +77,19 @@ export function ChartLightbox({
         </div>
 
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-[#0B0F17] dark:border-slate-800">
-          <img
-            src={imageUrl}
-            alt={caption || `Wykres notowań Brent i WTI z dnia ${reportDate}`}
-            referrerPolicy="no-referrer"
-            className="max-h-[70vh] w-full object-contain"
-          />
+          {imgFailed ? (
+            <div className="flex min-h-[240px] items-center justify-center px-6 text-center text-sm text-slate-300">
+              Nie udało się wczytać podglądu wykresu.
+            </div>
+          ) : (
+            <img
+              src={imageUrl}
+              alt={caption || `Wykres notowań Brent i WTI z dnia ${reportDate}`}
+              referrerPolicy="no-referrer"
+              onError={() => setImgFailed(true)}
+              className="max-h-[70vh] w-full object-contain"
+            />
+          )}
         </div>
       </div>
     </div>
