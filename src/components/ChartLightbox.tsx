@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { formatPrice, formatShortDate } from '../utils/format';
 
@@ -19,17 +19,28 @@ export function ChartLightbox({
   wtiPrice,
   onClose,
 }: ChartLightboxProps) {
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+
   useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    const previousActive = document.activeElement as HTMLElement | null;
+    document.body.style.overflow = 'hidden';
+    closeBtnRef.current?.focus();
+
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      document.body.style.overflow = previousOverflow;
+      previousActive?.focus?.();
+    };
   }, [onClose]);
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/75 backdrop-blur-sm sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/75 backdrop-blur-sm sm:items-center sm:p-6 print:hidden"
       role="dialog"
       aria-modal="true"
       aria-label="Powiększony wykres z raportu"
@@ -50,6 +61,7 @@ export function ChartLightbox({
             </p>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Zamknij podgląd wykresu"

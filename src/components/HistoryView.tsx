@@ -250,14 +250,17 @@ export function HistoryView({
               return (
                 <li
                   key={report.id}
-                  className={`flex min-h-[72px] w-full flex-col gap-2 px-4 py-3 transition-colors hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:hover:bg-slate-800/40 ${
-                    isSelected ? 'bg-slate-50/80 dark:bg-slate-800/30' : ''
-                  }`}
+                  className={
+                    isSelected
+                      ? 'border-l-2 border-l-slate-900 bg-slate-50/90 dark:border-l-white dark:bg-slate-800/40'
+                      : 'border-l-2 border-l-transparent'
+                  }
                 >
                   <button
                     type="button"
+                    aria-current={isSelected ? 'true' : undefined}
                     onClick={() => onSelectAndOpen(report.id)}
-                    className="flex min-w-0 flex-1 flex-col gap-3 py-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 sm:flex-row sm:items-center sm:justify-between dark:focus-visible:outline-slate-100"
+                    className="flex min-h-[76px] w-full flex-col gap-3 px-4 py-3.5 text-left transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-slate-900 sm:flex-row sm:items-center sm:justify-between sm:px-6 dark:hover:bg-slate-800/40 dark:focus-visible:outline-slate-100"
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -334,22 +337,32 @@ export function HistoryView({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-4 font-mono text-xs tabular-nums sm:text-sm">
-                      <div className="text-left sm:text-right">
-                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                          Brent
-                        </span>
-                        <span className="font-semibold text-slate-900 dark:text-white">
-                          {formatPrice(report.brent.price)}
-                        </span>
-                      </div>
-                      <div className="text-left sm:text-right">
-                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                          WTI
-                        </span>
-                        <span className="font-semibold text-slate-900 dark:text-white">
-                          {formatPrice(report.wti.price)}
-                        </span>
+                    <div className="flex shrink-0 items-center justify-between gap-4 font-mono text-xs tabular-nums sm:min-w-[230px] sm:justify-end sm:text-sm">
+                      <div className="flex items-center gap-4">
+                        <div className="text-left sm:text-right">
+                          <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                            Brent
+                          </span>
+                          <span className="font-semibold text-slate-900 dark:text-white">
+                            {formatPrice(report.brent.price)}
+                          </span>
+                        </div>
+                        <div className="text-left sm:text-right">
+                          <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                            WTI
+                          </span>
+                          <span className="font-semibold text-slate-900 dark:text-white">
+                            {formatPrice(report.wti.price)}
+                          </span>
+                        </div>
+                        <div className="text-left sm:text-right">
+                          <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                            Spread
+                          </span>
+                          <span className="font-medium text-slate-700 dark:text-slate-300">
+                            {formatPrice(report.spread)}
+                          </span>
+                        </div>
                       </div>
                       <ChevronRight
                         className="h-4 w-4 shrink-0 text-slate-400"

@@ -43,3 +43,57 @@
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm;
+  }
+
+  html,
+  html.dark,
+  body,
+  html.dark body {
+    background: #ffffff !important;
+    color: #111827 !important;
+    color-scheme: light !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  html.dark .dark\:bg-\[\#0C0F14\],
+  html.dark .dark\:bg-\[\#141921\],
+  html.dark .dark\:bg-slate-900\/50,
+  html.dark .dark\:bg-slate-900\/40 {
+    background-color: #ffffff !important;
+  }
+
+  html.dark .dark\:text-white,
+  html.dark .dark\:text-\[\#F3F4F6\],
+  html.dark .dark\:text-slate-100,
+  html.dark .dark\:text-slate-200 {
+    color: #111827 !important;
+  }
+
+  html.dark .dark\:text-slate-300,
+  html.dark .dark\:text-slate-400 {
+    color: #475569 !important;
+  }
+
+  html.dark .dark\:border-slate-800,
+  html.dark .dark\:border-slate-800\/80 {
+    border-color: #e2e8f0 !important;
+  }
+
+  section,
+  article,
+  li {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  main {
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+}

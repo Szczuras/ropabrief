@@ -15,7 +15,7 @@ const MONTHS_SHORT_PL = [
   'gru',
 ];
 
-const WEEKDAYS_SHORT_PL = ['Nd', 'Pon', 'Wt', 'Śr', 'Czw', 'Pt', 'Sob'];
+const WEEKDAYS_SHORT_PL = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So'];
 
 export function formatShortDate(isoDate: string): string {
   const parts = isoDate.split('-').map(Number);
@@ -44,6 +44,27 @@ export function formatTime(isoTimestamp: string): string {
   return d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
 }
 
+export function formatSessionAndSync(
+  reportDate: string,
+  createdAt: string
+): { sessionLabel: string; syncLabel: string | null } {
+  const sessionLabel = `Sesja: ${formatShortDate(reportDate)}`;
+  const d = new Date(createdAt);
+  if (Number.isNaN(d.getTime())) {
+    return { sessionLabel, syncLabel: null };
+  }
+  const timeStr = d.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+  const localY = d.getFullYear();
+  const localM = String(d.getMonth() + 1).padStart(2, '0');
+  const localD = String(d.getDate()).padStart(2, '0');
+  const localIso = `${localY}-${localM}-${localD}`;
+  if (localIso === reportDate) {
+    return { sessionLabel, syncLabel: `Zapis: ${timeStr}` };
+  }
+  const chip = formatDayChip(localIso);
+  return { sessionLabel, syncLabel: `Zapis: ${chip.day} ${chip.month}, ${timeStr}` };
+}
+
 export function formatPrice(val: number): string {
   return `$${val.toFixed(2)}`;
 }
@@ -61,7 +82,7 @@ export function formatSignedPct(val: number): string {
 export function getSourceLabel(source: ReportSource): string {
   switch (source) {
     case 'telegram-bot':
-      return 'Bot Telegram';
+      return 'Oil Quant · Telegram';
     case 'gemini-live':
       return 'Gemini Live';
     case 'demo':
@@ -83,9 +104,9 @@ export function getDirectionLabel(direction: ForecastDirection): string {
 export function getImpactLabel(impact: NewsImpact): string {
   switch (impact) {
     case 'bullish':
-      return 'Pro-wzrostowy';
+      return 'Wzrostowy';
     case 'bearish':
-      return 'Pro-spadkowy';
+      return 'Spadkowy';
     case 'neutral':
       return 'Neutralny';
   }

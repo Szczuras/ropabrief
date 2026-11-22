@@ -1,11 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
+  Check,
   ExternalLink,
+  Link2,
   Maximize2,
   Minus,
+  Printer,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
@@ -19,10 +22,10 @@ import type {
 import {
   formatDayChip,
   formatPrice,
+  formatSessionAndSync,
   formatShortDate,
   formatSignedPct,
   formatSignedUsd,
-  formatTime,
   getDirectionLabel,
   getImpactLabel,
   getSourceLabel,
@@ -86,6 +89,23 @@ function ImpactIndicator({ impact }: { impact: NewsImpact }) {
   );
 }
 
+function signedValueClass(val: number): string {
+  if (val > 0) return 'text-emerald-700 dark:text-emerald-400';
+  if (val < 0) return 'text-rose-700 dark:text-rose-400';
+  return 'text-slate-600 dark:text-slate-400';
+}
+
+function renderStyledCommentaryText(text: string) {
+  const match = text.match(/^([^:]{3,42}:)\s+(.+)$/);
+  if (!match) return text;
+  return (
+    <>
+      <strong className="font-semibold text-slate-900 dark:text-slate-100">{match[1]}</strong>{' '}
+      {match[2]}
+    </>
+  );
+}
+
 function HorizonForecastCard({
   horizon,
   spotWti,
@@ -95,7 +115,10 @@ function HorizonForecastCard({
 }) {
   const isUp = horizon.pUp >= 0.5;
   const probPct = Math.round((isUp ? horizon.pUp : 1 - horizon.pUp) * 100);
-  const probLabel = `${probPct}% szans na ${isUp ? 'wzrost' : 'spadek'}`;
+  const probLabel =
+    horizon.direction === 'neutral'
+      ? `Neutralny (${probPct}% ${isUp ? 'wzr.' : 'spad.'})`
+      : `${probPct}% szans na ${isUp ? 'wzrost' : 'spadek'}`;
   const movePct = spotWti > 0 ? ((horizon.p50 - spotWti) / spotWti) * 100 : 0;
 
   const badgeClass =
@@ -124,11 +147,12 @@ function HorizonForecastCard({
   const spanMax = hasRange ? Math.max(horizon.p90, spotWti) : horizon.p50;
   const totalSpan = Math.max(0.01, spanMax - spanMin);
   const clampPct = (val: number) => Math.max(0, Math.min(100, ((val - spanMin) / totalSpan) * 100));
+  const clampMarkerPct = (val: number) => Math.max(2, Math.min(98, clampPct(val)));
 
   const p10Pct = clampPct(horizon.p10);
   const p90Pct = clampPct(horizon.p90);
-  const p50Pct = clampPct(horizon.p50);
-  const spotPct = clampPct(spotWti);
+  const p50Pct = clampMarkerPct(horizon.p50);
+  const spotPct = clampMarkerPct(spotWti);
 
   return (
     <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
@@ -148,29 +172,23 @@ function HorizonForecastCard({
             {formatPrice(horizon.p50)}
           </span>
         </div>
-        <span
-          className={`font-mono text-xs font-medium tabular-nums ${
-            movePct > 0
-              ? 'text-emerald-700 dark:text-emerald-400'
-              : movePct < 0
-                ? 'text-rose-700 dark:text-rose-400'
-                : 'text-slate-500 dark:text-slate-400'
-          }`}
-        >
-          {formatSignedPct(movePct)} vs spot
+        <span className={`font-mono text-xs font-medium tabular-nums ${signedValueClass(movePct)}`}>
+          {formatSignedPct(movePct)} wobec spot
         </span>
       </div>
 
       {hasRange && (
         <div className="mt-3 space-y-1.5">
           <div className="relative h-2 w-full rounded-full bg-slate-200/80 dark:bg-slate-800">
-            <div
-              className={`absolute top-0 bottom-0 rounded-full ${barFillClass}`}
-              style={{
-                left: `${p10Pct}%`,
-                width: `${Math.max(4, p90Pct - p10Pct)}%`,
-              }}
-            />
+            <div className="absolute inset-0 overflow-hidden rounded-full">
+              <div
+                className={`absolute top-0 bottom-0 rounded-full ${barFillClass}`}
+                style={{
+                  left: `${p10Pct}%`,
+                  width: `${Math.max(4, p90Pct - p10Pct)}%`,
+                }}
+              />
+            </div>
             <span
               title={`Spot WTI: ${formatPrice(spotWti)}`}
               className="absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-600 dark:bg-slate-300"
@@ -182,8 +200,11 @@ function HorizonForecastCard({
               style={{ left: `${p50Pct}%` }}
             />
           </div>
-          <div className="flex items-center justify-between font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
             <span>P10: {formatPrice(horizon.p10)}</span>
+            <span className="font-sans text-[10px] text-slate-500 dark:text-slate-400">
+              | Spot · ● Cel P50
+            </span>
             <span>P90: {formatPrice(horizon.p90)}</span>
           </div>
         </div>
@@ -200,9 +221,51 @@ export function BriefingView({
   const [chartMode, setChartMode] = useState<'prices' | 'spread' | 'bot'>('prices');
   const [imgErrorId, setImgErrorId] = useState<string | null>(null);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  useEffect(() => {
+    setCopiedLink(false);
+  }, [selectedReport.id]);
+
+  const handleCopyPermalink = async () => {
+    const shareUrl = `${window.location.origin}${window.location.pathname}?raport=${encodeURIComponent(
+      selectedReport.reportDate
+    )}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = shareUrl;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    }
+  };
 
   const hasBotImage =
     Boolean(selectedReport.chart.imageUrl) && imgErrorId !== selectedReport.id;
+
+  const displayedDateReports = useMemo(() => {
+    const slice = reports.slice(0, 14);
+    if (slice.some((r) => r.id === selectedReport.id)) {
+      return slice;
+    }
+    return [...slice, selectedReport];
+  }, [reports, selectedReport]);
+
+  const { sessionLabel, syncLabel } = useMemo(
+    () => formatSessionAndSync(selectedReport.reportDate, selectedReport.createdAt),
+    [selectedReport.reportDate, selectedReport.createdAt]
+  );
+
+  const primaryHorizon = selectedReport.forecast.horizons?.[0] ?? null;
 
   // Build chronological multi-day series from 30-day bot series + stored briefings
   const historySeries = useMemo<ChartPoint[]>(() => {
@@ -287,18 +350,31 @@ export function BriefingView({
           ? 'spread'
           : 'prices';
 
+  const getVolRegimeLabel = (ratio: number) => {
+    if (ratio < 0.85) return 'spokojna';
+    if (ratio > 1.15) return 'podwyższona';
+    return 'stabilna';
+  };
+
+  const getRsiZoneLabel = (rsi: number) => {
+    if (rsi < 30) return 'wyprzedany';
+    if (rsi > 70) return 'wykupiony';
+    return 'neutralny';
+  };
+
   return (
     <div className="space-y-6">
       {/* Thumb-friendly horizontal date strip */}
-      <section aria-label="Wybór dnia briefingu" className="-mx-4 px-4 sm:mx-0 sm:px-0">
+      <section aria-label="Wybór dnia briefingu" className="-mx-4 px-4 sm:mx-0 sm:px-0 print:hidden">
         <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
-          {reports.slice(0, 14).map((item) => {
+          {displayedDateReports.map((item) => {
             const isSelected = item.id === selectedReport.id;
             const chip = formatDayChip(item.reportDate);
             return (
               <button
                 key={item.id}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => onSelectReport(item.id)}
                 className={`flex min-h-[48px] shrink-0 flex-col items-center justify-center rounded-xl border px-3.5 py-1.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 dark:focus-visible:outline-slate-100 ${
                   isSelected
@@ -317,17 +393,51 @@ export function BriefingView({
       </section>
 
       {/* Editorial briefing header */}
-      <header className="space-y-2">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-          <span>{formatShortDate(selectedReport.reportDate)}</span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums">{formatTime(selectedReport.createdAt)}</span>
-          <span aria-hidden="true">·</span>
-          <span>{getSourceLabel(selectedReport.source)}</span>
-          <span aria-hidden="true">·</span>
-          <span className="font-mono tabular-nums">
-            Spread Brent–WTI: {formatPrice(selectedReport.spread)}
-          </span>
+      <header className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-medium text-slate-700 dark:text-slate-300">{sessionLabel}</span>
+            {syncLabel && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-mono tabular-nums">{syncLabel}</span>
+              </>
+            )}
+            <span aria-hidden="true">·</span>
+            <span>{getSourceLabel(selectedReport.source)}</span>
+            <span aria-hidden="true">·</span>
+            <span className="font-mono tabular-nums">
+              Spread Brent–WTI: {formatPrice(selectedReport.spread)}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 print:hidden">
+            <button
+              type="button"
+              onClick={() => void handleCopyPermalink()}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900 dark:border-slate-800 dark:bg-[#141921] dark:text-slate-300 dark:hover:border-slate-700 dark:hover:text-white"
+            >
+              {copiedLink ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                  <span>Skopiowano</span>
+                </>
+              ) : (
+                <>
+                  <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Kopiuj link</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900 dark:border-slate-800 dark:bg-[#141921] dark:text-slate-300 dark:hover:border-slate-700 dark:hover:text-white"
+            >
+              <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>PDF / Drukuj</span>
+            </button>
+          </div>
         </div>
 
         <h1 className="max-w-3xl font-display text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-[32px] dark:text-white">
@@ -343,13 +453,13 @@ export function BriefingView({
 
       {/* Main responsive 2-column grid (stacked mobile, 7/5 desktop) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        {/* Left column: Quotes + Chart + Gemini Commentary */}
+        {/* Left column: Quotes + Mobile Verdict Strip + Chart + Commentary */}
         <div className="space-y-6 lg:col-span-7">
           {/* Brent & WTI quote cards */}
           <section aria-label="Notowania ropy Brent i WTI" className="grid grid-cols-2 gap-3 sm:gap-4">
             {[
-              { key: 'brent', label: 'Brent Crude', sub: 'ICE · USD / bbl', data: selectedReport.brent },
-              { key: 'wti', label: 'WTI Crude', sub: 'NYMEX · USD / bbl', data: selectedReport.wti },
+              { key: 'brent', label: 'Brent Crude', sub: 'ICE · USD/bbl', data: selectedReport.brent },
+              { key: 'wti', label: 'WTI Crude', sub: 'NYMEX · USD/bbl', data: selectedReport.wti },
             ].map(({ key, label, sub, data }) => {
               const isUp = data.changeUsd > 0;
               const isDown = data.changeUsd < 0;
@@ -359,16 +469,32 @@ export function BriefingView({
                   ? 'text-rose-700 dark:text-rose-400'
                   : 'text-slate-600 dark:text-slate-400';
 
+              const hasDayRange =
+                data.high !== undefined &&
+                data.low !== undefined &&
+                data.high > data.low;
+              const closeInRangePct = hasDayRange
+                ? Math.max(
+                    3,
+                    Math.min(
+                      97,
+                      ((data.price - (data.low as number)) /
+                        ((data.high as number) - (data.low as number))) *
+                        100
+                    )
+                  )
+                : null;
+
               return (
                 <article
                   key={key}
                   className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-[#141921]"
                 >
-                  <div className="flex items-baseline justify-between gap-2">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
                     <h2 className="font-display text-sm font-semibold text-slate-900 sm:text-base dark:text-white">
                       {label}
                     </h2>
-                    <span className="hidden text-xs text-slate-500 sm:inline dark:text-slate-400">
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">
                       {sub}
                     </span>
                   </div>
@@ -393,18 +519,63 @@ export function BriefingView({
                     </div>
                   ) : (
                     <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                      Kurs z raportu
+                      Brak danych 1D
                     </p>
                   )}
 
                   {data.high !== undefined && data.low !== undefined && (
-                    <p className="mt-3 border-t border-slate-100 pt-2.5 font-mono text-[11px] tabular-nums text-slate-500 sm:text-xs dark:border-slate-800/80 dark:text-slate-400">
-                      Zakres: {formatPrice(data.low)} – {formatPrice(data.high)}
-                    </p>
+                    <div className="mt-3 border-t border-slate-100 pt-2.5 dark:border-slate-800/80">
+                      <p className="font-mono text-[11px] tabular-nums text-slate-500 sm:text-xs dark:text-slate-400">
+                        Zakres: {formatPrice(data.low)} – {formatPrice(data.high)}
+                      </p>
+                      {closeInRangePct !== null && (
+                        <div
+                          className="relative mt-1.5 h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800"
+                          title={`Zamknięcie ${formatPrice(data.price)} w zakresie sesji`}
+                        >
+                          <span
+                            className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-800 ring-2 ring-white dark:bg-slate-200 dark:ring-[#141921]"
+                            style={{ left: `${closeInRangePct}%` }}
+                          />
+                        </div>
+                      )}
+                    </div>
                   )}
                 </article>
               );
             })}
+          </section>
+
+          {/* Mobile Executive Verdict Strip (surfaces quant call above the fold on <lg screens) */}
+          <section
+            aria-label="Skrót prognozy Oil Quant"
+            className="rounded-2xl border border-slate-200/90 bg-white px-4 py-3.5 lg:hidden print:hidden dark:border-slate-800 dark:bg-[#141921]"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                  Oil Quant {primaryHorizon ? `(${primaryHorizon.horizonLabel})` : ''}
+                </span>
+                <DirectionBadge direction={selectedReport.forecast.direction} />
+              </div>
+
+              {primaryHorizon ? (
+                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 font-mono text-xs tabular-nums">
+                  <span className="font-semibold text-slate-900 dark:text-white">
+                    Cel WTI {formatPrice(primaryHorizon.p50)}
+                  </span>
+                  {primaryHorizon.p90 > primaryHorizon.p10 && (
+                    <span className="text-slate-500 dark:text-slate-400">
+                      P10–P90: {formatPrice(primaryHorizon.p10)}–{formatPrice(primaryHorizon.p90)}
+                    </span>
+                  )}
+                </div>
+              ) : selectedReport.forecast.targetRange ? (
+                <span className="font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-white">
+                  {selectedReport.forecast.targetRange}
+                </span>
+              ) : null}
+            </div>
           </section>
 
           {/* Chart section (Unified 3-mode switcher: Interactive Prices+Forecast, Spread, Model PNG) */}
@@ -431,7 +602,7 @@ export function BriefingView({
               <div
                 role="tablist"
                 aria-label="Tryb wykresu"
-                className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-900"
+                className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 print:hidden dark:bg-slate-900"
               >
                 <button
                   type="button"
@@ -492,7 +663,7 @@ export function BriefingView({
                   type="button"
                   onClick={() => setLightboxOpen(true)}
                   aria-label="Powiększ wykres"
-                  className="absolute right-2.5 bottom-2.5 flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-3 text-xs font-medium text-slate-800 shadow-sm backdrop-blur-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100 dark:hover:bg-slate-800"
+                  className="absolute right-2.5 bottom-2.5 flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white/95 px-3 text-xs font-medium text-slate-800 shadow-sm backdrop-blur-xs transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 print:hidden dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-100 dark:hover:bg-slate-800"
                 >
                   <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Powiększ</span>
@@ -543,12 +714,12 @@ export function BriefingView({
                         className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400 dark:bg-slate-500"
                         aria-hidden="true"
                       />
-                      <p>{cleanText}</p>
+                      <p>{renderStyledCommentaryText(cleanText)}</p>
                     </div>
                   );
                 }
 
-                return <p key={index}>{cleanText}</p>;
+                return <p key={index}>{renderStyledCommentaryText(cleanText)}</p>;
               })}
             </div>
 
@@ -588,6 +759,9 @@ export function BriefingView({
               </h2>
               <DirectionBadge direction={selectedReport.forecast.direction} />
             </div>
+            <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+              LightGBM Quantile (P10/P50/P90) · 26 cech makro · RAG bez lookahead
+            </p>
 
             {selectedReport.forecast.horizons && selectedReport.forecast.horizons.length > 0 ? (
               <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
@@ -644,8 +818,11 @@ export function BriefingView({
                           {selectedReport.forecast.macro.realizedVol20dPct.toFixed(1)}%
                         </span>
                         {selectedReport.forecast.macro.volRatio5to20 !== undefined && (
-                          <span className="ml-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                            ({selectedReport.forecast.macro.volRatio5to20.toFixed(2)}x)
+                          <span className="mt-0.5 block font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                            5D/20D: {selectedReport.forecast.macro.volRatio5to20.toFixed(2)}× ·{' '}
+                            <span className="font-sans">
+                              {getVolRegimeLabel(selectedReport.forecast.macro.volRatio5to20)}
+                            </span>
                           </span>
                         )}
                       </div>
@@ -658,6 +835,9 @@ export function BriefingView({
                         <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
                           {selectedReport.forecast.macro.rsi14.toFixed(1)}
                         </span>
+                        <span className="mt-0.5 block text-[11px] text-slate-500 dark:text-slate-400">
+                          {getRsiZoneLabel(selectedReport.forecast.macro.rsi14)}
+                        </span>
                       </div>
                     )}
                     {selectedReport.forecast.macro.dxyChange5dPct !== undefined && (
@@ -665,7 +845,11 @@ export function BriefingView({
                         <span className="block text-[11px] text-slate-500 dark:text-slate-400">
                           Dolar (DXY 5D)
                         </span>
-                        <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
+                        <span
+                          className={`font-mono font-semibold tabular-nums ${signedValueClass(
+                            selectedReport.forecast.macro.dxyChange5dPct
+                          )}`}
+                        >
                           {formatSignedPct(selectedReport.forecast.macro.dxyChange5dPct)}
                         </span>
                       </div>
@@ -675,7 +859,11 @@ export function BriefingView({
                         <span className="block text-[11px] text-slate-500 dark:text-slate-400">
                           WTI (5 sesji)
                         </span>
-                        <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
+                        <span
+                          className={`font-mono font-semibold tabular-nums ${signedValueClass(
+                            selectedReport.forecast.macro.wtiChange5dPct
+                          )}`}
+                        >
                           {formatSignedPct(selectedReport.forecast.macro.wtiChange5dPct)}
                         </span>
                       </div>
@@ -684,35 +872,40 @@ export function BriefingView({
                 )}
 
                 {selectedReport.forecast.analogs && selectedReport.forecast.analogs.length > 0 && (
-                  <div className="mt-3 space-y-1.5">
-                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-                      Podobne historyczne sesje (RAG)
-                    </p>
-                    <ul className="space-y-1 text-xs">
+                  <div className="mt-3.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      <span>Podobne historyczne sesje (RAG)</span>
+                      <span className="font-mono">5D / 10D</span>
+                    </div>
+                    <ul className="divide-y divide-slate-100 text-xs dark:divide-slate-800/70">
                       {selectedReport.forecast.analogs.map((analog) => (
                         <li
                           key={analog.date}
-                          className="flex items-center justify-between gap-2 font-mono tabular-nums text-slate-700 dark:text-slate-300"
+                          className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 py-1.5 font-mono tabular-nums text-slate-700 first:pt-0.5 last:pb-0 dark:text-slate-300"
                         >
-                          <span>
-                            {formatShortDate(analog.date)}{' '}
-                            <span className="text-slate-400 dark:text-slate-500">
+                          <div className="flex items-baseline gap-1.5">
+                            <span>{formatShortDate(analog.date)}</span>
+                            <span className="text-[11px] text-slate-600 dark:text-slate-400">
                               ({Math.round(analog.similarity * 100)}%)
                             </span>
-                          </span>
-                          {analog.return5dPct !== undefined && (
-                            <span
-                              className={
-                                analog.return5dPct > 0
-                                  ? 'text-emerald-700 dark:text-emerald-400'
-                                  : analog.return5dPct < 0
-                                    ? 'text-rose-700 dark:text-rose-400'
-                                    : 'text-slate-500'
-                              }
-                            >
-                              5D: {formatSignedPct(analog.return5dPct)}
-                            </span>
-                          )}
+                            {analog.close > 0 && (
+                              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                                {formatPrice(analog.close)}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2.5 text-[11px] font-medium">
+                            {analog.return5dPct !== undefined && (
+                              <span className={signedValueClass(analog.return5dPct)}>
+                                5D {formatSignedPct(analog.return5dPct)}
+                              </span>
+                            )}
+                            {analog.return10dPct !== undefined && (
+                              <span className={signedValueClass(analog.return10dPct)}>
+                                10D {formatSignedPct(analog.return10dPct)}
+                              </span>
+                            )}
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -736,11 +929,19 @@ export function BriefingView({
                   {uniqueNewsDrivers.map((driver, idx) => (
                     <li key={`${driver.title}-${idx}`} className="py-3.5 first:pt-1 last:pb-0">
                       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <ImpactIndicator impact={driver.impact} />
                           {driver.category && (
                             <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                               {driver.category}
+                            </span>
+                          )}
+                          {driver.confidence !== undefined && driver.confidence > 0 && (
+                            <span
+                              title="Pewność klasyfikacji sentymentu"
+                              className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400"
+                            >
+                              {Math.round(driver.confidence * 100)}%
                             </span>
                           )}
                         </div>
