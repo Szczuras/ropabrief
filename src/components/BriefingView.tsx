@@ -9,7 +9,13 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import type { ChartPoint, DailyReport, ForecastDirection, NewsImpact } from '../types';
+import type {
+  ChartPoint,
+  DailyReport,
+  ForecastDirection,
+  NewsImpact,
+  QuantHorizonForecast,
+} from '../types';
 import {
   formatDayChip,
   formatPrice,
@@ -80,6 +86,112 @@ function ImpactIndicator({ impact }: { impact: NewsImpact }) {
   );
 }
 
+function HorizonForecastCard({
+  horizon,
+  spotWti,
+}: {
+  horizon: QuantHorizonForecast;
+  spotWti: number;
+}) {
+  const isUp = horizon.pUp >= 0.5;
+  const probPct = Math.round((isUp ? horizon.pUp : 1 - horizon.pUp) * 100);
+  const probLabel = `${probPct}% szans na ${isUp ? 'wzrost' : 'spadek'}`;
+  const movePct = spotWti > 0 ? ((horizon.p50 - spotWti) / spotWti) * 100 : 0;
+
+  const badgeClass =
+    horizon.direction === 'up'
+      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+      : horizon.direction === 'down'
+        ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+        : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300';
+
+  const barFillClass =
+    horizon.direction === 'up'
+      ? 'bg-emerald-500/25 dark:bg-emerald-400/25'
+      : horizon.direction === 'down'
+        ? 'bg-rose-500/25 dark:bg-rose-400/25'
+        : 'bg-slate-400/25 dark:bg-slate-500/30';
+
+  const p50DotClass =
+    horizon.direction === 'up'
+      ? 'bg-emerald-600 dark:bg-emerald-400'
+      : horizon.direction === 'down'
+        ? 'bg-rose-600 dark:bg-rose-400'
+        : 'bg-slate-700 dark:bg-slate-300';
+
+  const hasRange = horizon.p90 > horizon.p10;
+  const spanMin = hasRange ? Math.min(horizon.p10, spotWti) : horizon.p50;
+  const spanMax = hasRange ? Math.max(horizon.p90, spotWti) : horizon.p50;
+  const totalSpan = Math.max(0.01, spanMax - spanMin);
+  const clampPct = (val: number) => Math.max(0, Math.min(100, ((val - spanMin) / totalSpan) * 100));
+
+  const p10Pct = clampPct(horizon.p10);
+  const p90Pct = clampPct(horizon.p90);
+  const p50Pct = clampPct(horizon.p50);
+  const spotPct = clampPct(spotWti);
+
+  return (
+    <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/50">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-display text-xs font-semibold tracking-wide text-slate-700 uppercase dark:text-slate-300">
+          Horyzont {horizon.horizonLabel}
+        </span>
+        <span className={`rounded-lg px-2 py-0.5 text-xs font-medium ${badgeClass}`}>
+          {probLabel}
+        </span>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+        <div className="flex items-baseline gap-2">
+          <span className="text-xs text-slate-500 dark:text-slate-400">Cel WTI:</span>
+          <span className="font-mono text-base font-semibold tabular-nums text-slate-900 dark:text-white">
+            {formatPrice(horizon.p50)}
+          </span>
+        </div>
+        <span
+          className={`font-mono text-xs font-medium tabular-nums ${
+            movePct > 0
+              ? 'text-emerald-700 dark:text-emerald-400'
+              : movePct < 0
+                ? 'text-rose-700 dark:text-rose-400'
+                : 'text-slate-500 dark:text-slate-400'
+          }`}
+        >
+          {formatSignedPct(movePct)} vs spot
+        </span>
+      </div>
+
+      {hasRange && (
+        <div className="mt-3 space-y-1.5">
+          <div className="relative h-2 w-full rounded-full bg-slate-200/80 dark:bg-slate-800">
+            <div
+              className={`absolute top-0 bottom-0 rounded-full ${barFillClass}`}
+              style={{
+                left: `${p10Pct}%`,
+                width: `${Math.max(4, p90Pct - p10Pct)}%`,
+              }}
+            />
+            <span
+              title={`Spot WTI: ${formatPrice(spotWti)}`}
+              className="absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-slate-600 dark:bg-slate-300"
+              style={{ left: `${spotPct}%` }}
+            />
+            <span
+              title={`Mediana (P50): ${formatPrice(horizon.p50)}`}
+              className={`absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white dark:ring-slate-900 ${p50DotClass}`}
+              style={{ left: `${p50Pct}%` }}
+            />
+          </div>
+          <div className="flex items-center justify-between font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+            <span>P10: {formatPrice(horizon.p10)}</span>
+            <span>P90: {formatPrice(horizon.p90)}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function BriefingView({
   reports,
   selectedReport,
@@ -92,27 +204,47 @@ export function BriefingView({
   const hasBotImage =
     Boolean(selectedReport.chart.imageUrl) && imgErrorId !== selectedReport.id;
 
-  // Build chronological multi-day series across all stored briefings (or intraday fallback)
+  // Build chronological multi-day series from 30-day bot series + stored briefings
   const historySeries = useMemo<ChartPoint[]>(() => {
-    const byDate = new Map<string, DailyReport>();
-    for (const r of reports) {
-      if (!byDate.has(r.reportDate)) {
-        byDate.set(r.reportDate, r);
+    const datedPoints = new Map<string, ChartPoint>();
+
+    const selectedDated = (selectedReport.chart.series ?? []).filter((pt) => Boolean(pt.date));
+    if (selectedDated.length >= 2) {
+      for (const pt of selectedDated) {
+        if (pt.date) datedPoints.set(pt.date, pt);
+      }
+    } else {
+      const donorWithDatedSeries = reports.find((r) =>
+        (r.chart.series ?? []).some((pt) => Boolean(pt.date))
+      );
+      if (donorWithDatedSeries?.chart.series) {
+        for (const pt of donorWithDatedSeries.chart.series) {
+          if (pt.date && pt.date <= selectedReport.reportDate) {
+            datedPoints.set(pt.date, pt);
+          }
+        }
       }
     }
-    const ordered = Array.from(byDate.values()).sort((a, b) =>
-      a.reportDate.localeCompare(b.reportDate)
-    );
-    if (ordered.length >= 2) {
-      return ordered.map((r) => {
+
+    for (const r of reports) {
+      if (datedPoints.size > 0 && r.reportDate > selectedReport.reportDate) continue;
+      if (!datedPoints.has(r.reportDate)) {
         const chip = formatDayChip(r.reportDate);
-        return {
+        datedPoints.set(r.reportDate, {
+          date: r.reportDate,
           label: `${chip.day} ${chip.month}`,
           brent: r.brent.price,
           wti: r.wti.price,
-        };
-      });
+        });
+      }
     }
+
+    if (datedPoints.size >= 2) {
+      return Array.from(datedPoints.entries())
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([, pt]) => pt);
+    }
+
     return selectedReport.chart.series ?? [];
   }, [reports, selectedReport]);
 
@@ -281,7 +413,9 @@ export function BriefingView({
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {activeChartMode === 'bot'
                     ? selectedReport.chart.caption || 'Grafika wygenerowana przez bota'
-                    : 'Porównanie zamknięć Brent i WTI z archiwum raportów'}
+                    : historySeries.length >= 10
+                      ? 'Porównanie zamknięć Brent i WTI z ostatnich sesji'
+                      : 'Porównanie zamknięć Brent i WTI z archiwum raportów'}
                 </p>
               </div>
 
@@ -422,27 +556,137 @@ export function BriefingView({
               <DirectionBadge direction={selectedReport.forecast.direction} />
             </div>
 
-            <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-              {selectedReport.forecast.horizon && (
-                <span>Horyzont: {selectedReport.forecast.horizon}</span>
-              )}
-              {selectedReport.forecast.confidence && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>Pewność: {selectedReport.forecast.confidence}</span>
-                </>
-              )}
-            </div>
+            {selectedReport.forecast.horizons && selectedReport.forecast.horizons.length > 0 ? (
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                {selectedReport.forecast.horizons.map((h) => (
+                  <HorizonForecastCard
+                    key={h.horizonDays}
+                    horizon={h}
+                    spotWti={selectedReport.wti.price}
+                  />
+                ))}
+              </div>
+            ) : (
+              <>
+                <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                  {selectedReport.forecast.horizon && (
+                    <span>Horyzont: {selectedReport.forecast.horizon}</span>
+                  )}
+                  {selectedReport.forecast.confidence && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>Pewność: {selectedReport.forecast.confidence}</span>
+                    </>
+                  )}
+                </div>
 
-            {selectedReport.forecast.targetRange && (
-              <p className="mt-3 font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
-                Zakładany przedział: {selectedReport.forecast.targetRange}
-              </p>
+                {selectedReport.forecast.targetRange && (
+                  <p className="mt-3 font-mono text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                    Zakładany przedział: {selectedReport.forecast.targetRange}
+                  </p>
+                )}
+
+                <p className="mt-3 text-[15px] leading-[1.65] text-slate-700 dark:text-slate-300">
+                  {selectedReport.forecast.summary}
+                </p>
+              </>
             )}
 
-            <p className="mt-3 text-[15px] leading-[1.65] text-slate-700 dark:text-slate-300">
-              {selectedReport.forecast.summary}
-            </p>
+            {/* Quant & Macro Context */}
+            {(selectedReport.forecast.macro ||
+              (selectedReport.forecast.analogs && selectedReport.forecast.analogs.length > 0)) && (
+              <div className="mt-5 border-t border-slate-100 pt-4 dark:border-slate-800/80">
+                <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
+                  Kontekst ilościowy i makro
+                </h3>
+
+                {selectedReport.forecast.macro && (
+                  <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
+                    {selectedReport.forecast.macro.realizedVol20dPct !== undefined && (
+                      <div className="rounded-lg border border-slate-200/70 bg-slate-50/70 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900/40">
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                          Zmienność 20D
+                        </span>
+                        <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
+                          {selectedReport.forecast.macro.realizedVol20dPct.toFixed(1)}%
+                        </span>
+                        {selectedReport.forecast.macro.volRatio5to20 !== undefined && (
+                          <span className="ml-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                            ({selectedReport.forecast.macro.volRatio5to20.toFixed(2)}x)
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {selectedReport.forecast.macro.rsi14 !== undefined && (
+                      <div className="rounded-lg border border-slate-200/70 bg-slate-50/70 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900/40">
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                          RSI (14)
+                        </span>
+                        <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
+                          {selectedReport.forecast.macro.rsi14.toFixed(1)}
+                        </span>
+                      </div>
+                    )}
+                    {selectedReport.forecast.macro.dxyChange5dPct !== undefined && (
+                      <div className="rounded-lg border border-slate-200/70 bg-slate-50/70 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900/40">
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                          Dolar (DXY 5D)
+                        </span>
+                        <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
+                          {formatSignedPct(selectedReport.forecast.macro.dxyChange5dPct)}
+                        </span>
+                      </div>
+                    )}
+                    {selectedReport.forecast.macro.wtiChange5dPct !== undefined && (
+                      <div className="rounded-lg border border-slate-200/70 bg-slate-50/70 px-2.5 py-2 dark:border-slate-800 dark:bg-slate-900/40">
+                        <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                          WTI (5 sesji)
+                        </span>
+                        <span className="font-mono font-semibold tabular-nums text-slate-900 dark:text-white">
+                          {formatSignedPct(selectedReport.forecast.macro.wtiChange5dPct)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {selectedReport.forecast.analogs && selectedReport.forecast.analogs.length > 0 && (
+                  <div className="mt-3 space-y-1.5">
+                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                      Podobne historyczne sesje (RAG)
+                    </p>
+                    <ul className="space-y-1 text-xs">
+                      {selectedReport.forecast.analogs.map((analog) => (
+                        <li
+                          key={analog.date}
+                          className="flex items-center justify-between gap-2 font-mono tabular-nums text-slate-700 dark:text-slate-300"
+                        >
+                          <span>
+                            {formatShortDate(analog.date)}{' '}
+                            <span className="text-slate-400 dark:text-slate-500">
+                              ({Math.round(analog.similarity * 100)}%)
+                            </span>
+                          </span>
+                          {analog.return5dPct !== undefined && (
+                            <span
+                              className={
+                                analog.return5dPct > 0
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : analog.return5dPct < 0
+                                    ? 'text-rose-700 dark:text-rose-400'
+                                    : 'text-slate-500'
+                              }
+                            >
+                              5D: {formatSignedPct(analog.return5dPct)}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Key News Drivers */}
             <div className="mt-5 border-t border-slate-100 pt-5 dark:border-slate-800/80">
@@ -458,8 +702,15 @@ export function BriefingView({
                 <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800/80">
                   {uniqueNewsDrivers.map((driver, idx) => (
                     <li key={`${driver.title}-${idx}`} className="py-3.5 first:pt-1 last:pb-0">
-                      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                        <ImpactIndicator impact={driver.impact} />
+                      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <ImpactIndicator impact={driver.impact} />
+                          {driver.category && (
+                            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                              {driver.category}
+                            </span>
+                          )}
+                        </div>
                         {driver.source && (
                           <span className="text-xs text-slate-500 dark:text-slate-400">
                             {driver.source}
@@ -482,6 +733,11 @@ export function BriefingView({
                       ) : (
                         <p className="text-sm font-medium leading-snug text-slate-800 dark:text-slate-200">
                           {driver.title}
+                        </p>
+                      )}
+                      {driver.summary && (
+                        <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                          {driver.summary}
                         </p>
                       )}
                     </li>

@@ -1,7 +1,13 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { ChartPoint, DailyReport } from '../src/types.ts';
+import type {
+  ChartPoint,
+  DailyReport,
+  ForecastDirection,
+  NewsDriver,
+  QuantHorizonForecast,
+} from '../src/types.ts';
 
 interface StoreSchema {
   webhookToken: string;
@@ -101,244 +107,6 @@ function buildBotStyleChartSvg(
   <circle cx="${lastWtiX}" cy="${lastWtiY}" r="5" fill="#B45309" stroke="#FFFFFF" stroke-width="2" />
   ${xLabelsSvg}
 </svg>`;
-}
-
-function formatOffsetDate(daysAgo: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() - daysAgo);
-  return d.toISOString().slice(0, 10);
-}
-
-async function createSampleReports(): Promise<DailyReport[]> {
-  const specs: Array<{
-    daysAgo: number;
-    headline: string;
-    brent: { price: number; changeUsd: number; changePct: number; high: number; low: number };
-    wti: { price: number; changeUsd: number; changePct: number; high: number; low: number };
-    direction: 'up' | 'down' | 'neutral';
-    confidence: string;
-    targetRange: string;
-    summary: string;
-    newsDrivers: DailyReport['forecast']['newsDrivers'];
-    aiCommentary: string;
-    series: ChartPoint[];
-  }> = [
-    {
-      daysAgo: 0,
-      headline: 'Ropa odbija po spadku zapasów w USA i utrzymaniu dyscypliny wydobycia OPEC+',
-      brent: { price: 74.82, changeUsd: 1.18, changePct: 1.6, high: 75.15, low: 73.45 },
-      wti: { price: 70.94, changeUsd: 1.04, changePct: 1.49, high: 71.3, low: 69.72 },
-      direction: 'up',
-      confidence: 'Umiarkowanie wysoka (68%)',
-      targetRange: 'Brent 75.40 – 76.60 USD',
-      summary:
-        'Przewaga czynników popytowych w krótkim horyzoncie 24–48h. Wyraźniejszy od prognoz spadek zapasów ropy i destylatów w raporcie EIA wspiera scenariusz testu strefy 75,50–76,00 USD na Brent.',
-      newsDrivers: [
-        {
-          title: 'EIA raportuje spadek amerykańskich zapasów ropy o 3,1 mln baryłek wobec prognozy -0,9 mln',
-          impact: 'bullish',
-          source: 'EIA / Reuters',
-        },
-        {
-          title: 'Kluczowi producenci OPEC+ potwierdzają brak przyspieszenia zwiększania limitów w kwartale',
-          impact: 'bullish',
-          source: 'Bloomberg Energy',
-        },
-        {
-          title: 'Marże rafineryjne w Europie pozostają stabilne przed szczytem sezonu logistycznego',
-          impact: 'neutral',
-          source: 'Argus Media',
-        },
-      ],
-      aiCommentary:
-        'Rynek ropy otworzył sesję spokojnie, ale popołudniowy odczyt zapasów w USA wyraźnie przechylił szalę na stronę kupujących. Brent wybił lokalny opór przy 74,40 USD, a spread Brent–WTI utrzymał się w zdrowym przedziale blisko 3,88 USD.\n\n• Kluczowy impuls: Głębszy od oczekiwań ubytek zapasów destylatów oraz utrzymane wysokie wykorzystanie mocy przerobowych rafinerii w USA.\n• Ryzyko dla scenariusza wzrostowego: Umocnienie dolara po popołudniowych danych makro może ograniczyć skalę ruchu powyżej 76 USD.\n• Wniosek na kolejne 24h: Utrzymanie Brent powyżej 74,20 USD sprzyja kontynuacji łagodnego podejścia w górę bez gwałtownego skoku zmienności.',
-      series: [
-        { label: '08:00', brent: 73.65, wti: 69.88 },
-        { label: '10:00', brent: 73.84, wti: 70.05 },
-        { label: '12:00', brent: 73.72, wti: 69.96 },
-        { label: '14:00', brent: 74.18, wti: 70.35 },
-        { label: '16:00', brent: 74.68, wti: 70.82 },
-        { label: '18:00', brent: 74.95, wti: 71.08 },
-        { label: '20:00', brent: 74.82, wti: 70.94 },
-      ],
-    },
-    {
-      daysAgo: 1,
-      headline: 'Konsolidacja pod oporem 74 USD w oczekiwaniu na tygodniowe dane o zapasach',
-      brent: { price: 73.64, changeUsd: 0.28, changePct: 0.38, high: 74.05, low: 73.1 },
-      wti: { price: 69.9, changeUsd: 0.21, changePct: 0.3, high: 70.35, low: 69.4 },
-      direction: 'up',
-      confidence: 'Średnia (58%)',
-      targetRange: 'Brent 74.00 – 75.10 USD',
-      summary:
-        'Rynek wycenia ostrożne odbicie po wcześniejszej wyprzedaży. Słabszy dolar i stabilizacja importu rafineryjnego w Azji tworzą bazę pod wzrost, jeśli jutrzejsze dane o zapasach potwierdzą mniejszą podaż.',
-      newsDrivers: [
-        {
-          title: 'Wstępne szacunki API wskazują na spadek zapasów ropy w hubie Cushing',
-          impact: 'bullish',
-          source: 'API Weekly',
-        },
-        {
-          title: 'Indeks PMI dla przemysłu w strefie euro bez zaskoczeń — brak presji na rewizję popytu',
-          impact: 'neutral',
-          source: 'S&P Global',
-        },
-      ],
-      aiCommentary:
-        'Sesja przebiegła pod znakiem niskiej zmienności i obrony strefy 73,10 USD na Brent. Inwestorzy wyraźnie wstrzymywali się z większymi pozycjami przed publikacją oficjalnych danych o zapasach w USA.\n\n• Struktura krzywej terminowej nadal wykazuje lekkie backwardation, co potwierdza brak nadpodaży fizycznej na najbliższych dostawach.\n• Wstępny raport API sprzyja lekkiemu optymizmowi na otwarciu kolejnej sesji.',
-      series: [
-        { label: '08:00', brent: 73.32, wti: 69.62 },
-        { label: '10:00', brent: 73.2, wti: 69.48 },
-        { label: '12:00', brent: 73.45, wti: 69.72 },
-        { label: '14:00', brent: 73.88, wti: 70.12 },
-        { label: '16:00', brent: 73.71, wti: 69.95 },
-        { label: '18:00', brent: 73.58, wti: 69.85 },
-        { label: '20:00', brent: 73.64, wti: 69.9 },
-      ],
-    },
-    {
-      daysAgo: 2,
-      headline: 'Korekta na ropie po wyższych szacunkach eksportu z basenu Atlantyku',
-      brent: { price: 73.36, changeUsd: -0.94, changePct: -1.27, high: 74.42, low: 73.05 },
-      wti: { price: 69.69, changeUsd: -0.88, changePct: -1.25, high: 70.68, low: 69.34 },
-      direction: 'neutral',
-      confidence: 'Średnia (54%)',
-      targetRange: 'Brent 72.90 – 74.10 USD',
-      summary:
-        'Po dynamicznej korekcie prawdopodobne wyhamowanie spadków i stabilizacja w wąskim przedziale. Premia geopolityczna wyparowała, ale strefa 73 USD przyciąga popyt rafineryjny.',
-      newsDrivers: [
-        {
-          title: 'Wzrost załadunków eksportowych z USA i Gujany zwiększa dostępność lekkiej ropy w Europie',
-          impact: 'bearish',
-          source: 'Kpler',
-        },
-        {
-          title: 'Rafinerie w Indiach zwiększają zakupy spotowe przy cenie poniżej 74 USD/bbl',
-          impact: 'bullish',
-          source: 'Platts',
-        },
-      ],
-      aiCommentary:
-        'Poniedziałkowe informacje o większej dostępności ładunków z basenu Atlantyku wywołały realizację zysków z końca ubiegłego tygodnia. Zarówno Brent, jak i WTI oddały ponad 1,2%, testując psychologiczne wsparcia (73 USD oraz 69,50 USD).\n\n• Brak eskalacji zakłóceń transportowych sprawił, że fundusze zredukowały część długich pozycji.\n• Przy obecnych poziomach uaktywnia się fizyczny popyt z Azji, co powinno ograniczać dalszy potencjał spadkowy w krótkim terminie.',
-      series: [
-        { label: '08:00', brent: 74.3, wti: 70.57 },
-        { label: '10:00', brent: 74.15, wti: 70.44 },
-        { label: '12:00', brent: 73.85, wti: 70.12 },
-        { label: '14:00', brent: 73.5, wti: 69.81 },
-        { label: '16:00', brent: 73.18, wti: 69.49 },
-        { label: '18:00', brent: 73.44, wti: 69.74 },
-        { label: '20:00', brent: 73.36, wti: 69.69 },
-      ],
-    },
-    {
-      daysAgo: 3,
-      headline: 'Presja na notowania po słabszym odczycie przerobu ropy w Chinach',
-      brent: { price: 74.3, changeUsd: -0.62, changePct: -0.83, high: 75.1, low: 74.12 },
-      wti: { price: 70.57, changeUsd: -0.55, changePct: -0.77, high: 71.25, low: 70.32 },
-      direction: 'down',
-      confidence: 'Umiarkowanie wysoka (64%)',
-      targetRange: 'Brent 73.10 – 74.20 USD',
-      summary:
-        'Słabsze dane z azjatyckiego sektora rafineryjnego przy jednoczesnym wzroście podaży spoza OPEC wskazują na przewagę podaży w perspektywie kolejnej sesji.',
-      newsDrivers: [
-        {
-          title: 'Przerób ropy w niezależnych rafineriach w prowincji Shandong spadł o 2,4% m/m',
-          impact: 'bearish',
-          source: 'Reuters Energy',
-        },
-        {
-          title: 'Prognoza IEA wskazuje na komfortowy bilans rynku w nadchodzącym kwartale',
-          impact: 'bearish',
-          source: 'IEA Oil Market Report',
-        },
-      ],
-      aiCommentary:
-        'Doniesienia z Azji osłabiły nastroje na rynku surowców energetycznych. Mimo porannej próby utrzymania poziomu 75 USD na Brent, druga część dnia przyniosła systematyczne osuwanie się kursu.\n\n• Rynek szczególnie wrażliwie reaguje na tempo odbudowy popytu na olej napędowy i paliwo lotnicze w Chinach.\n• Dopóki nie pojawią się twarde sygnały poprawy marż w Azji, podejścia w okolice 75 USD będą wykorzystywane do sprzedaży.',
-      series: [
-        { label: '08:00', brent: 74.95, wti: 71.12 },
-        { label: '10:00', brent: 74.82, wti: 71.0 },
-        { label: '12:00', brent: 74.66, wti: 70.89 },
-        { label: '14:00', brent: 74.51, wti: 70.75 },
-        { label: '16:00', brent: 74.24, wti: 70.48 },
-        { label: '18:00', brent: 74.38, wti: 70.64 },
-        { label: '20:00', brent: 74.3, wti: 70.57 },
-      ],
-    },
-    {
-      daysAgo: 4,
-      headline: 'Mocne zamknięcie tygodnia na fali obaw o przestoje terminali eksportowych',
-      brent: { price: 74.92, changeUsd: 1.45, changePct: 1.97, high: 75.28, low: 73.55 },
-      wti: { price: 71.12, changeUsd: 1.32, changePct: 1.89, high: 71.48, low: 69.82 },
-      direction: 'down',
-      confidence: 'Średnia (56%)',
-      targetRange: 'Brent 73.80 – 74.80 USD',
-      summary:
-        'Po gwałtownym rajdzie napędzanym czynnikiem pogodowym część premii za ryzyko może zostać szybko oddana wraz z przywracaniem pełnej przepustowości portów.',
-      newsDrivers: [
-        {
-          title: 'Przejściowe opóźnienia załadunków w Zatoce Meksykańskiej podbiły ceny spotowe WTI',
-          impact: 'bullish',
-          source: 'MarineTraffic / Bloomberg',
-        },
-        {
-          title: 'Operatorzy portów zapowiadają powrót do pełnych mocy operacyjnych w ciągu 48 godzin',
-          impact: 'bearish',
-          source: 'EIA',
-        },
-      ],
-      aiCommentary:
-        'Silny wzrost z końcówki tygodnia wynikał przede wszystkim z krótkoterminowego czynnika logistycznego oraz zamykania krótkich pozycji przed weekendem. Kurs Brent niemal dotknął 75,30 USD.\n\n• Czynniki pogodowe zazwyczaj dają krótkotrwały impuls cenowy — szybki powrót terminali do pracy może wywołać realizację zysków na początku nowego tygodnia.',
-      series: [
-        { label: '08:00', brent: 73.6, wti: 69.88 },
-        { label: '10:00', brent: 73.92, wti: 70.2 },
-        { label: '12:00', brent: 74.28, wti: 70.54 },
-        { label: '14:00', brent: 74.65, wti: 70.86 },
-        { label: '16:00', brent: 75.1, wti: 71.3 },
-        { label: '18:00', brent: 74.88, wti: 71.08 },
-        { label: '20:00', brent: 74.92, wti: 71.12 },
-      ],
-    },
-  ];
-
-  await fs.mkdir(UPLOADS_DIR, { recursive: true });
-
-  const reports: DailyReport[] = [];
-  for (const spec of specs) {
-    const reportDate = formatOffsetDate(spec.daysAgo);
-    const filename = `sample-chart-${reportDate}.svg`;
-    const svg = buildBotStyleChartSvg(reportDate, spec.series, spec.brent.price, spec.wti.price);
-    await fs.writeFile(path.join(UPLOADS_DIR, filename), svg, 'utf-8');
-
-    const createdAt = new Date(Date.now() - spec.daysAgo * 86_400_000);
-    createdAt.setHours(7, 30, 0, 0);
-
-    reports.push({
-      id: `demo-${reportDate}`,
-      reportDate,
-      createdAt: createdAt.toISOString(),
-      source: 'demo',
-      headline: spec.headline,
-      brent: spec.brent,
-      wti: spec.wti,
-      spread: Number((spec.brent.price - spec.wti.price).toFixed(2)),
-      forecast: {
-        direction: spec.direction,
-        confidence: spec.confidence,
-        targetRange: spec.targetRange,
-        horizon: '24–48h',
-        summary: spec.summary,
-        newsDrivers: spec.newsDrivers,
-      },
-      aiCommentary: spec.aiCommentary,
-      chart: {
-        imageUrl: `/api/uploads/${filename}`,
-        caption: `Wykres sesyjny Brent / WTI (${reportDate})`,
-        series: spec.series,
-      },
-    });
-  }
-
-  return reports;
 }
 
 let initPromise: Promise<StoreSchema> | null = null;
@@ -528,17 +296,6 @@ export async function getActiveWebhookToken(): Promise<{ token: string; isEnvMan
   return { token: store.webhookToken, isEnvManaged: false };
 }
 
-export async function rotateWebhookToken(): Promise<{ token: string; isEnvManaged: boolean }> {
-  const envSecret = process.env.WEBHOOK_SECRET?.trim();
-  if (envSecret) {
-    return { token: envSecret, isEnvManaged: true };
-  }
-  const store = await ensureStore();
-  store.webhookToken = `rb_${crypto.randomBytes(20).toString('hex')}`;
-  await writeStore(store);
-  return { token: store.webhookToken, isEnvManaged: false };
-}
-
 function sortReports(reports: DailyReport[]): DailyReport[] {
   return [...reports].sort((a, b) => {
     const dateDiff = b.reportDate.localeCompare(a.reportDate);
@@ -547,9 +304,161 @@ function sortReports(reports: DailyReport[]): DailyReport[] {
   });
 }
 
+function parseHorizonsFromLegacy(report: DailyReport): QuantHorizonForecast[] | undefined {
+  const existing = report.forecast.horizons;
+  if (existing && existing.length > 0) return existing;
+
+  const summary = report.forecast.summary || '';
+  if (!summary) return undefined;
+
+  let primaryP10: number | undefined;
+  let primaryP90: number | undefined;
+  const rangeMatch = (report.forecast.targetRange || '').match(/\$([\d.]+)\s*[–-]\s*\$([\d.]+)/);
+  if (rangeMatch) {
+    const p10Val = Number(rangeMatch[1]);
+    const p90Val = Number(rangeMatch[2]);
+    if (Number.isFinite(p10Val) && Number.isFinite(p90Val)) {
+      primaryP10 = p10Val;
+      primaryP90 = p90Val;
+    }
+  }
+
+  const parsed: QuantHorizonForecast[] = [];
+  const parts = summary.split('·');
+  for (let idx = 0; idx < parts.length; idx += 1) {
+    const m = parts[idx]
+      .trim()
+      .match(/^(5\s*dni|2\s*tyg\.|\d+\s*dni)\s*:\s*(\d+)%\s*szans\s*na\s*(wzrost|spadek).*?cel\s*\$([\d.]+)/i);
+    if (!m) continue;
+    const rawLabel = m[1].replace(/\s+/g, ' ').trim();
+    const isTwoWeeks = rawLabel.toLowerCase().includes('tyg');
+    const horizonDays = isTwoWeeks ? 10 : Number.parseInt(rawLabel, 10) || 5;
+    const horizonLabel = isTwoWeeks ? '2 tyg.' : `${horizonDays} dni`;
+    const pct = Number(m[2]) / 100;
+    const isUp = m[3].toLowerCase() === 'wzrost';
+    const pUp = Number((isUp ? pct : 1 - pct).toFixed(4));
+    const p50 = Number(m[4]);
+    if (!Number.isFinite(p50)) continue;
+
+    const direction: ForecastDirection = pUp >= 0.55 ? 'up' : pUp <= 0.45 ? 'down' : 'neutral';
+    const usePrimaryRange = idx === 0 && primaryP10 !== undefined && primaryP90 !== undefined;
+    parsed.push({
+      horizonDays,
+      horizonLabel,
+      pUp,
+      direction,
+      p10: usePrimaryRange ? primaryP10! : p50,
+      p50,
+      p90: usePrimaryRange ? primaryP90! : p50,
+    });
+  }
+
+  return parsed.length > 0 ? parsed : undefined;
+}
+
+export function enrichStoredReports(reports: DailyReport[]): DailyReport[] {
+  const chronological = [...reports].sort((a, b) => {
+    const dateDiff = a.reportDate.localeCompare(b.reportDate);
+    if (dateDiff !== 0) return dateDiff;
+    return a.createdAt.localeCompare(b.createdAt);
+  });
+
+  const upgraded = chronological.map((report, idx) => {
+    let brent = report.brent;
+    if (brent.changeUsd === 0 && brent.changePct === 0) {
+      const prevSameOrEarlier = chronological
+        .slice(0, idx)
+        .reverse()
+        .find((prev) => prev.reportDate < report.reportDate && prev.brent.price > 0);
+      if (prevSameOrEarlier) {
+        const changeUsd = Number((brent.price - prevSameOrEarlier.brent.price).toFixed(2));
+        const changePct = Number(((changeUsd / prevSameOrEarlier.brent.price) * 100).toFixed(2));
+        brent = { ...brent, changeUsd, changePct };
+      }
+    }
+
+    const explanationByTitle = new Map<string, string>();
+    const commentaryLines = (report.aiCommentary || '')
+      .split(/\n+/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+    let duplicateDriverLines = 0;
+
+    for (const line of commentaryLines) {
+      const bulletMatch = line.match(/^[•\-*]\s*(.+?)\s*—\s*(.+)$/);
+      if (bulletMatch) {
+        const titleKey = bulletMatch[1].replace(/^\[[^\]]+\]\s*/g, '').trim().toLowerCase();
+        const expl = bulletMatch[2].trim();
+        if (titleKey && expl) {
+          explanationByTitle.set(titleKey, expl);
+        }
+      }
+    }
+
+    const upgradedDrivers: NewsDriver[] = (report.forecast.newsDrivers || []).map((driver) => {
+      const key = driver.title.trim().toLowerCase();
+      const matchedExpl = explanationByTitle.get(key);
+      if (matchedExpl) duplicateDriverLines += 1;
+      if (!driver.summary && matchedExpl) {
+        return { ...driver, summary: matchedExpl };
+      }
+      return driver;
+    });
+
+    const horizons = parseHorizonsFromLegacy(report);
+
+    let aiCommentary = report.aiCommentary;
+    const isPureDriverDuplicate =
+      commentaryLines.length > 0 &&
+      duplicateDriverLines > 0 &&
+      commentaryLines.every((l) => /^[•\-*]\s*.+?\s*—\s*.+$/.test(l));
+
+    if (isPureDriverDuplicate) {
+      const brentChgStr =
+        brent.changePct !== 0
+          ? ` (${brent.changePct > 0 ? '+' : ''}${brent.changePct.toFixed(2)}%)`
+          : '';
+      const wtiChgStr =
+        report.wti.changePct !== 0
+          ? ` (${report.wti.changePct > 0 ? '+' : ''}${report.wti.changePct.toFixed(2)}%)`
+          : '';
+      const spreadVal = Number((brent.price - report.wti.price).toFixed(2));
+      const parts: string[] = [
+        `• Przebieg sesji: Brent zamknął notowania po $${brent.price.toFixed(2)}${brentChgStr}, a WTI po $${report.wti.price.toFixed(2)}${wtiChgStr}. Spread Brent–WTI wyniósł $${spreadVal.toFixed(2)}.`,
+      ];
+      if (report.forecast.summary) {
+        parts.push(
+          `• Prognoza modelu Oil Quant: ${report.forecast.summary}${report.forecast.targetRange ? ` (${report.forecast.targetRange})` : ''}.`
+        );
+      }
+      if (upgradedDrivers.length > 0) {
+        const bullCount = upgradedDrivers.filter((d) => d.impact === 'bullish').length;
+        const bearCount = upgradedDrivers.filter((d) => d.impact === 'bearish').length;
+        parts.push(
+          `• Bilans wiadomości: Wyodrębniono ${upgradedDrivers.length} kluczowe impulsy (${bullCount} pro-wzrostowe, ${bearCount} pro-spadkowe), w tym: ${upgradedDrivers[0].title}.`
+        );
+      }
+      aiCommentary = parts.join('\n');
+    }
+
+    return {
+      ...report,
+      brent,
+      aiCommentary,
+      forecast: {
+        ...report.forecast,
+        newsDrivers: upgradedDrivers,
+        ...(horizons ? { horizons } : {}),
+      },
+    };
+  });
+
+  return sortReports(upgraded);
+}
+
 export async function listReports(): Promise<DailyReport[]> {
   const store = await ensureStore();
-  return sortReports(store.reports);
+  return enrichStoredReports(store.reports);
 }
 
 export async function upsertReport(report: DailyReport): Promise<DailyReport> {
@@ -582,23 +491,6 @@ export async function upsertReport(report: DailyReport): Promise<DailyReport> {
     });
   await writeStore(store);
   return report;
-}
-
-export async function deleteReport(id: string): Promise<boolean> {
-  const store = await ensureStore();
-  const prevLen = store.reports.length;
-  store.reports = store.reports.filter((r) => r.id !== id);
-  if (store.reports.length === prevLen) return false;
-  await writeStore(store);
-  return true;
-}
-
-export async function clearDemoReports(): Promise<number> {
-  const store = await ensureStore();
-  const before = store.reports.length;
-  store.reports = store.reports.filter((r) => r.source !== 'demo');
-  await writeStore(store);
-  return before - store.reports.length;
 }
 
 export async function saveBase64ChartImage(input: string): Promise<string | undefined> {

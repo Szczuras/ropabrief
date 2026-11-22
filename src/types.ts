@@ -14,15 +14,45 @@ export interface QuoteMetric {
 
 export interface NewsDriver {
   title: string;
+  summary?: string;
+  category?: string;
+  confidence?: number;
   impact: NewsImpact;
   source?: string;
   url?: string;
 }
 
 export interface ChartPoint {
+  date?: string;
   label: string;
   brent: number;
   wti: number;
+}
+
+export interface QuantHorizonForecast {
+  horizonDays: number;
+  horizonLabel: string;
+  pUp: number;
+  direction: ForecastDirection;
+  p10: number;
+  p50: number;
+  p90: number;
+}
+
+export interface MacroContext {
+  rsi14?: number;
+  dxyChange5dPct?: number;
+  realizedVol20dPct?: number;
+  volRatio5to20?: number;
+  wtiChange5dPct?: number;
+}
+
+export interface RegimeAnalog {
+  date: string;
+  similarity: number;
+  close: number;
+  return5dPct?: number;
+  return10dPct?: number;
 }
 
 export interface ForecastInfo {
@@ -32,6 +62,9 @@ export interface ForecastInfo {
   horizon?: string;
   summary: string;
   newsDrivers: NewsDriver[];
+  horizons?: QuantHorizonForecast[];
+  macro?: MacroContext;
+  analogs?: RegimeAnalog[];
 }
 
 export interface ChartPayload {

@@ -95,6 +95,23 @@ export interface ForecastOutcome {
   status: 'hit' | 'miss' | 'pending';
   label: string;
   actualChangePct?: number;
+  inTargetRange?: boolean;
+}
+
+function extractPrimaryWtiRange(report: DailyReport): { p10: number; p90: number } | null {
+  const firstHorizon = report.forecast.horizons?.[0];
+  if (firstHorizon && firstHorizon.p90 > firstHorizon.p10) {
+    return { p10: firstHorizon.p10, p90: firstHorizon.p90 };
+  }
+  const match = (report.forecast.targetRange || '').match(/\$([\d.]+)\s*[–-]\s*\$([\d.]+)/);
+  if (match) {
+    const p10 = Number(match[1]);
+    const p90 = Number(match[2]);
+    if (Number.isFinite(p10) && Number.isFinite(p90) && p90 >= p10) {
+      return { p10, p90 };
+    }
+  }
+  return null;
 }
 
 export function evaluateForecastOutcome(
@@ -105,21 +122,24 @@ export function evaluateForecastOutcome(
     return { status: 'pending', label: 'Oczekuje na kolejną sesję' };
   }
 
-  const diff = nextChronologicalReport.brent.price - report.brent.price;
-  const pct = report.brent.price > 0 ? Number(((diff / report.brent.price) * 100).toFixed(2)) : 0;
+  const nextWti = nextChronologicalReport.wti.price;
+  const diff = nextWti - report.wti.price;
+  const pct = report.wti.price > 0 ? Number(((diff / report.wti.price) * 100).toFixed(2)) : 0;
+  const range = extractPrimaryWtiRange(report);
+  const inTargetRange = range ? nextWti >= range.p10 && nextWti <= range.p90 : undefined;
 
   if (report.forecast.direction === 'up') {
     return diff > 0
-      ? { status: 'hit', label: 'Trafiona', actualChangePct: pct }
-      : { status: 'miss', label: 'Nietrafiona', actualChangePct: pct };
+      ? { status: 'hit', label: 'Trafiona', actualChangePct: pct, inTargetRange }
+      : { status: 'miss', label: 'Nietrafiona', actualChangePct: pct, inTargetRange };
   }
   if (report.forecast.direction === 'down') {
     return diff < 0
-      ? { status: 'hit', label: 'Trafiona', actualChangePct: pct }
-      : { status: 'miss', label: 'Nietrafiona', actualChangePct: pct };
+      ? { status: 'hit', label: 'Trafiona', actualChangePct: pct, inTargetRange }
+      : { status: 'miss', label: 'Nietrafiona', actualChangePct: pct, inTargetRange };
   }
   // Neutral forecast considered accurate when move stays within +/- 0.8%
   return Math.abs(pct) <= 0.8
-    ? { status: 'hit', label: 'Trafiona', actualChangePct: pct }
-    : { status: 'miss', label: 'Nietrafiona', actualChangePct: pct };
+    ? { status: 'hit', label: 'Trafiona', actualChangePct: pct, inTargetRange }
+    : { status: 'miss', label: 'Nietrafiona', actualChangePct: pct, inTargetRange };
 }

@@ -8,8 +8,11 @@ import type {
   ChartPoint,
   DailyReport,
   ForecastDirection,
+  MacroContext,
   NewsDriver,
   NewsImpact,
+  QuantHorizonForecast,
+  RegimeAnalog,
 } from './src/types.ts';
 import {
   getActiveWebhookToken,
@@ -51,6 +54,41 @@ function parseNumber(value: unknown, fallback = 0): number {
   }
   return fallback;
 }
+
+function parseRawNumber(value: unknown, fallback = NaN): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string') {
+    const cleaned = value.replace(',', '.').replace(/[^\d.-]/g, '');
+    const parsed = Number(cleaned);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return fallback;
+}
+
+const CATALYST_LABELS_PL: Record<string, string> = {
+  supply_cut: 'Ograniczenie podaży',
+  supply_glut: 'Nadpodaż',
+  geopolitical: 'Geopolityka',
+  demand_macro: 'Globalny popyt',
+  eia_inventory: 'Zapasy ropy w USA',
+  usd_rates: 'Dolar i stopy proc.',
+};
+
+const GENERIC_FALLBACK_TITLES = new Set([
+  'dane o zapasach ropy w usa',
+  'sytuacja na rynku ropy',
+  'napięcia geopolityczne i ryzyko dla dostaw',
+  'wzrost produkcji i ryzyko nadpodaży ropy',
+  'ograniczenie wydobycia ropy przez producentów',
+  'spadek zapasów ropy w usa',
+  'wzrost zapasów ropy w usa',
+  'złagodzenie napięć geopolitycznych',
+  'umocnienie dolara i wyższe stopy procentowe',
+  'osłabienie dolara i perspektywa niższych stóp',
+  'ożywienie globalnego popytu na paliwa',
+  'obawy o spowolnienie gospodarcze i popyt',
+  'wiadomość rynkowa bez wpływu na ropę',
+]);
 
 function parseDirection(value: unknown): ForecastDirection {
   const v = String(value ?? '').toLowerCase();
@@ -207,16 +245,73 @@ async function normalizeWebhookPayload(
       const obj = entry as Record<string, unknown>;
       const reasonStr =
         typeof obj.reason === 'string' ? obj.reason.replace(/^\[[^\]]+\]\s*/g, '').trim() : '';
-      const reasonTitle = reasonStr.includes(' — ') ? reasonStr.split(' — ', 1)[0].trim() : '';
-      const rawTitle = String(obj.title ?? obj.headline ?? (reasonTitle || obj.text) ?? '')
-        .replace(/^\[[^\]]+\]\s*/g, '')
-        .trim();
-      return {
-        title: rawTitle,
+      const hasReasonSep = reasonStr.includes(' — ');
+      const reasonTitle = hasReasonSep ? reasonStr.split(' — ', 1)[0].trim() : '';
+      const reasonSummary = hasReasonSep ? reasonStr.slice(reasonStr.indexOf(' — ') + 3).trim() : '';
+
+      const rawTextTitle =
+        typeof obj.raw_title === 'string'
+          ? obj.raw_title.replace(/^\[[^\]]+\]\s*/g, '').trim()
+          : typeof obj.text === 'string'
+            ? obj.text.replace(/^\[[^\]]+\]\s*/g, '').split(' — ', 1)[0].trim()
+            : '';
+      const plTitle =
+        typeof obj.pl_title === 'string'
+          ? obj.pl_title.replace(/^\[[^\]]+\]\s*/g, '').trim()
+          : reasonTitle;
+      const plSummary =
+        typeof obj.pl_summary === 'string'
+          ? obj.pl_summary.trim()
+          : reasonSummary;
+
+      const explicitTitle = String(obj.title ?? obj.headline ?? '').replace(/^\[[^\]]+\]\s*/g, '').trim();
+      const catKey = String(obj.catalyst ?? '').trim().toLowerCase();
+      const categoryLabel =
+        (typeof obj.category === 'string' && obj.category.trim()) ||
+        CATALYST_LABELS_PL[catKey] ||
+        undefined;
+
+      const isFallback =
+        Boolean(obj.is_fallback) ||
+        (typeof obj.reason === 'string' && obj.reason.trim().startsWith('[keyword-fallback]')) ||
+        (plTitle ? GENERIC_FALLBACK_TITLES.has(plTitle.toLowerCase()) : false);
+
+      let finalTitle = explicitTitle;
+      let finalCategory = categoryLabel;
+      let finalSummary: string | undefined =
+        typeof obj.summary === 'string' && obj.summary.trim() ? obj.summary.trim() : undefined;
+
+      if (!finalTitle) {
+        if (isFallback && rawTextTitle) {
+          finalTitle = rawTextTitle;
+          finalCategory = finalCategory || plTitle || undefined;
+          finalSummary = finalSummary || plSummary || undefined;
+        } else {
+          finalTitle = plTitle || rawTextTitle || reasonStr;
+          finalSummary = finalSummary || plSummary || undefined;
+        }
+      } else {
+        finalSummary = finalSummary || plSummary || undefined;
+      }
+
+      const rawUrl = typeof obj.url === 'string' ? obj.url.trim() : '';
+      const safeUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : undefined;
+      const rawConf = parseRawNumber(obj.confidence, NaN);
+
+      const driver: NewsDriver = {
+        title: finalTitle,
         impact: parseImpact(obj.impact ?? obj.oil_impact ?? obj.sentiment),
-        source: obj.source ? String(obj.source) : undefined,
-        url: obj.url ? String(obj.url) : undefined,
       };
+      if (finalSummary && finalSummary.toLowerCase() !== finalTitle.toLowerCase()) {
+        driver.summary = finalSummary;
+      }
+      if (finalCategory) driver.category = finalCategory;
+      if (Number.isFinite(rawConf) && rawConf >= 0 && rawConf <= 1) {
+        driver.confidence = Number(rawConf.toFixed(2));
+      }
+      if (obj.source) driver.source = String(obj.source);
+      if (safeUrl) driver.url = safeUrl;
+      return driver;
     })
     .filter((item) => {
       if (!item.title) return false;
@@ -232,11 +327,17 @@ async function normalizeWebhookPayload(
     ? rawSeries
         .map((pt) => {
           const obj = pt as Record<string, unknown>;
-          return {
+          const dateVal =
+            typeof obj.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(obj.date.trim())
+              ? obj.date.trim()
+              : undefined;
+          const point: ChartPoint = {
             label: String(obj.label ?? obj.time ?? obj.date ?? ''),
             brent: parseNumber(obj.brent, NaN),
             wti: parseNumber(obj.wti, NaN),
           };
+          if (dateVal) point.date = dateVal;
+          return point;
         })
         .filter((pt) => pt.label && Number.isFinite(pt.brent) && Number.isFinite(pt.wti))
     : undefined;
@@ -269,11 +370,80 @@ async function normalizeWebhookPayload(
     }
   }
 
-  const quantPUp = primaryQuantFc ? parseNumber(primaryQuantFc.p_up, NaN) : NaN;
+  const horizons: QuantHorizonForecast[] = quantForecastList
+    .map((fc) => {
+      const horizonDays = Math.round(parseRawNumber(fc.horizon_days, NaN));
+      const pUpRaw = parseRawNumber(fc.p_up, NaN);
+      const p10 = parseNumber(fc.p10_price, NaN);
+      const p50 = parseNumber(fc.p50_price, NaN);
+      const p90 = parseNumber(fc.p90_price, NaN);
+      if (!Number.isFinite(horizonDays) || !Number.isFinite(pUpRaw) || !Number.isFinite(p50)) {
+        return null;
+      }
+      const direction: ForecastDirection =
+        pUpRaw >= 0.55 ? 'up' : pUpRaw <= 0.45 ? 'down' : 'neutral';
+      return {
+        horizonDays,
+        horizonLabel: horizonDays === 10 || horizonDays === 14 ? '2 tyg.' : `${horizonDays} dni`,
+        pUp: Number(pUpRaw.toFixed(4)),
+        direction,
+        p10: Number.isFinite(p10) ? p10 : p50,
+        p50,
+        p90: Number.isFinite(p90) ? p90 : p50,
+      };
+    })
+    .filter((item): item is QuantHorizonForecast => item !== null);
+
+  const macroObj = (maybeJsonParse(body.macro) as Record<string, unknown> | undefined) ?? {};
+  const rsi14 = parseNumber(macroObj.rsi_14, NaN);
+  const dxy5d = parseNumber(macroObj.dxy_ret_5d_pct ?? snapshotObj.dxy_ret_5d_pct, NaN);
+  const rawVol20dPct = parseNumber(macroObj.realized_vol_20d_pct, NaN);
+  const rawVol20dFrac = parseRawNumber(snapshotObj.realized_vol_20d, NaN);
+  const realizedVol20dPct = Number.isFinite(rawVol20dPct)
+    ? rawVol20dPct
+    : Number.isFinite(rawVol20dFrac)
+      ? Number((rawVol20dFrac * 100).toFixed(1))
+      : NaN;
+  const volRatio5to20 = parseNumber(macroObj.vol_ratio_5_20 ?? snapshotObj.vol_ratio_5_20, NaN);
+  const wtiChange5dPct = parseNumber(macroObj.ret_5d_pct ?? snapshotObj.ret_5d_pct, NaN);
+
+  const macro: MacroContext = {};
+  if (Number.isFinite(rsi14)) macro.rsi14 = rsi14;
+  if (Number.isFinite(dxy5d)) macro.dxyChange5dPct = dxy5d;
+  if (Number.isFinite(realizedVol20dPct)) macro.realizedVol20dPct = realizedVol20dPct;
+  if (Number.isFinite(volRatio5to20)) macro.volRatio5to20 = volRatio5to20;
+  if (Number.isFinite(wtiChange5dPct)) macro.wtiChange5dPct = wtiChange5dPct;
+
+  const rawAnalogs = maybeJsonParse(body.market_analogs ?? body.analogs);
+  const analogs: RegimeAnalog[] = Array.isArray(rawAnalogs)
+    ? rawAnalogs
+        .slice(0, 3)
+        .map((entry): RegimeAnalog | null => {
+          const obj = entry as Record<string, unknown>;
+          const dateStr = String(obj.date ?? '').trim();
+          const similarity = parseRawNumber(obj.similarity, NaN);
+          const closePx = parseNumber(obj.close, NaN);
+          if (!dateStr || !Number.isFinite(similarity)) return null;
+          const fwd = (maybeJsonParse(obj.forward_returns) as Record<string, unknown> | undefined) ?? {};
+          const r5 = parseRawNumber(fwd['5'] ?? fwd[5], NaN);
+          const r10 = parseRawNumber(fwd['10'] ?? fwd[10], NaN);
+          const item: RegimeAnalog = {
+            date: dateStr,
+            similarity: Number(similarity.toFixed(3)),
+            close: Number.isFinite(closePx) ? closePx : 0,
+          };
+          if (Number.isFinite(r5)) item.return5dPct = Number((r5 * 100).toFixed(2));
+          if (Number.isFinite(r10)) item.return10dPct = Number((r10 * 100).toFixed(2));
+          return item;
+        })
+        .filter((item): item is RegimeAnalog => item !== null)
+    : [];
+
+  const quantPUp = primaryQuantFc ? parseRawNumber(primaryQuantFc.p_up, NaN) : NaN;
   const quantP10 = primaryQuantFc ? parseNumber(primaryQuantFc.p10_price, NaN) : NaN;
   const quantP50 = primaryQuantFc ? parseNumber(primaryQuantFc.p50_price, NaN) : NaN;
   const quantP90 = primaryQuantFc ? parseNumber(primaryQuantFc.p90_price, NaN) : NaN;
-  const quantHorizonDays = primaryQuantFc ? parseNumber(primaryQuantFc.horizon_days, NaN) : NaN;
+  const quantHorizonDays = primaryQuantFc ? Math.round(parseRawNumber(primaryQuantFc.horizon_days, NaN)) : NaN;
 
   const derivedDirection: ForecastDirection =
     Number.isFinite(quantPUp)
@@ -304,9 +474,9 @@ async function normalizeWebhookPayload(
       ? quantForecastList
           .slice(0, 3)
           .map((fc) => {
-            const h = parseNumber(fc.horizon_days, 1);
+            const h = Math.round(parseRawNumber(fc.horizon_days, 1));
             const hLabel = h === 10 ? '2 tyg.' : `${h} dni`;
-            const pUp = parseNumber(fc.p_up, 0.5);
+            const pUp = parseRawNumber(fc.p_up, 0.5);
             const p50 = parseNumber(fc.p50_price, wtiPrice);
             const dirText = pUp >= 0.5 ? `${Math.round(pUp * 100)}% szans na wzrost` : `${Math.round((1 - pUp) * 100)}% szans na spadek`;
             return `${hLabel}: ${dirText}, cel $${p50.toFixed(2)}`;
@@ -384,6 +554,11 @@ async function normalizeWebhookPayload(
       `${directionHeadlinePrefix} na ropie — Brent $${brentPrice.toFixed(2)} / WTI $${wtiPrice.toFixed(2)}`
   ).trim();
 
+  const brentHigh = parseNumber(brentObj.high ?? body.brent_high ?? snapshotObj.brent_high, NaN);
+  const brentLow = parseNumber(brentObj.low ?? body.brent_low ?? snapshotObj.brent_low, NaN);
+  const wtiHigh = parseNumber(wtiObj.high ?? body.wti_high ?? snapshotObj.wti_high, NaN);
+  const wtiLow = parseNumber(wtiObj.low ?? body.wti_low ?? snapshotObj.wti_low, NaN);
+
   return {
     id: `bot-${reportDate}-${crypto.randomBytes(3).toString('hex')}`,
     reportDate,
@@ -394,15 +569,15 @@ async function normalizeWebhookPayload(
       price: brentPrice,
       changeUsd: brentChangeUsd,
       changePct: brentChangePct,
-      high: brentObj.high !== undefined ? parseNumber(brentObj.high, brentPrice) : undefined,
-      low: brentObj.low !== undefined ? parseNumber(brentObj.low, brentPrice) : undefined,
+      ...(Number.isFinite(brentHigh) ? { high: brentHigh } : {}),
+      ...(Number.isFinite(brentLow) ? { low: brentLow } : {}),
     },
     wti: {
       price: wtiPrice,
       changeUsd: wtiChangeUsd,
       changePct: wtiChangePct,
-      high: wtiObj.high !== undefined ? parseNumber(wtiObj.high, wtiPrice) : undefined,
-      low: wtiObj.low !== undefined ? parseNumber(wtiObj.low, wtiPrice) : undefined,
+      ...(Number.isFinite(wtiHigh) ? { high: wtiHigh } : {}),
+      ...(Number.isFinite(wtiLow) ? { low: wtiLow } : {}),
     },
     spread: Number((brentPrice - wtiPrice).toFixed(2)),
     forecast: {
@@ -421,6 +596,9 @@ async function normalizeWebhookPayload(
       horizon: forecastObj.horizon ? String(forecastObj.horizon) : derivedHorizon,
       summary: forecastSummary,
       newsDrivers,
+      ...(horizons.length > 0 ? { horizons } : {}),
+      ...(Object.keys(macro).length > 0 ? { macro } : {}),
+      ...(analogs.length > 0 ? { analogs } : {}),
     },
     aiCommentary:
       aiCommentary ||

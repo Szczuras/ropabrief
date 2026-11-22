@@ -78,7 +78,7 @@ export function HistoryView({
             Archiwum raportów
           </h1>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            Ostatnie 30 raportów z bota oraz weryfikacja trafności prognoz względem kolejnej sesji.
+            Ostatnie 30 raportów z bota oraz weryfikacja trafności prognoz WTI względem kolejnej sesji.
           </p>
         </div>
       </header>
@@ -102,7 +102,7 @@ export function HistoryView({
         </div>
         <div className="rounded-2xl border border-slate-200/90 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-[#141921]">
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Trafność prognoz (kolejna sesja)
+            Trafność prognoz WTI (kolejna sesja)
           </p>
           <p className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-slate-900 dark:text-white">
             {stats.hitRate !== null ? `${stats.hitRate}%` : '—'}
@@ -172,14 +172,14 @@ export function HistoryView({
                       </p>
 
                       {/* Forecast outcome verification */}
-                      <div className="flex items-center gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
                         {outcome.status === 'hit' && (
                           <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
                             <Check className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>
                               {outcome.label}
                               {outcome.actualChangePct !== undefined
-                                ? ` (następna sesja ${formatSignedPct(outcome.actualChangePct)})`
+                                ? ` (WTI w kolejnej sesji ${formatSignedPct(outcome.actualChangePct)})`
                                 : ''}
                             </span>
                           </span>
@@ -190,7 +190,7 @@ export function HistoryView({
                             <span>
                               {outcome.label}
                               {outcome.actualChangePct !== undefined
-                                ? ` (następna sesja ${formatSignedPct(outcome.actualChangePct)})`
+                                ? ` (WTI w kolejnej sesji ${formatSignedPct(outcome.actualChangePct)})`
                                 : ''}
                             </span>
                           </span>
@@ -199,6 +199,19 @@ export function HistoryView({
                           <span className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
                             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>{outcome.label}</span>
+                          </span>
+                        )}
+                        {outcome.inTargetRange !== undefined && (
+                          <span
+                            className={`rounded-md px-1.5 py-0.5 text-[11px] font-medium ${
+                              outcome.inTargetRange
+                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
+                            }`}
+                          >
+                            {outcome.inTargetRange
+                              ? 'w przedziale P10–P90'
+                              : 'poza przedziałem P10–P90'}
                           </span>
                         )}
                       </div>
