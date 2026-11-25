@@ -1,124 +1,124 @@
 {
   "reports": [
     {
-      "id": "bot-2026-11-24-71332d",
+      "id": "bot-2026-11-24-5bcea8",
       "reportDate": "2026-11-24",
-      "createdAt": "2026-11-24T04:10:32.787Z",
+      "createdAt": "2026-11-25T02:55:04.011Z",
       "source": "telegram-bot",
-      "headline": "Sygnał neutralny na ropie — Brent $86.35 / WTI $79.80",
+      "headline": "Sygnał wzrostowy na ropie — Brent $87.70 / WTI $80.89",
       "brent": {
-        "price": 86.35,
-        "changeUsd": 0,
-        "changePct": 0,
-        "high": 87.1,
-        "low": 86.2
+        "price": 87.7,
+        "changeUsd": -1.67,
+        "changePct": -1.87,
+        "high": 88.63,
+        "low": 87.6
       },
       "wti": {
-        "price": 79.8,
-        "changeUsd": -0.37,
-        "changePct": -0.46,
-        "high": 80.61,
-        "low": 79.79
+        "price": 80.89,
+        "changeUsd": 0.72,
+        "changePct": 0.9,
+        "high": 81.86,
+        "low": 80.82
       },
-      "spread": 6.55,
+      "spread": 6.81,
       "forecast": {
-        "direction": "neutral",
-        "confidence": "51% (wzrost)",
-        "targetRange": "WTI $76.31 – $86.26 (mediana $80.60)",
+        "direction": "up",
+        "confidence": "56% (wzrost)",
+        "targetRange": "WTI $77.94 – $88.13 (mediana $82.64)",
         "horizon": "5 dni",
-        "summary": "5 dni: 51% szans na wzrost, cel $80.60 · 2 tyg.: 92% szans na wzrost, cel $85.94",
+        "summary": "5 dni: 56% szans na wzrost, cel $82.64 · 2 tyg.: 71% szans na wzrost, cel $84.25",
         "newsDrivers": [
           {
-            "title": "Storms and Drones Disrupt Russia’s Oil Exports",
+            "title": "The Diesel Crunch Isn’t Over Yet",
             "impact": "bullish",
             "summary": "Zaostrzenie sytuacji w kluczowych regionach wydobycia zwiększa ryzyko zakłóceń w transporcie i podbija ceny ropy.",
             "category": "Geopolityka",
             "confidence": 0.75,
             "source": "OilPrice",
-            "url": "https://oilprice.com/Latest-Energy-News/World-News/Storms-and-Drones-Disrupt-Russias-Oil-Exports.html"
+            "url": "https://oilprice.com/Energy/Energy-General/The-Diesel-Crunch-Isnt-Over-Yet.html"
           },
           {
-            "title": "5 Energy Stocks That Can Shrug Off a December Fed Rate Hike",
-            "impact": "bearish",
-            "summary": "Silniejszy dolar powoduje, że ropa wyceniana w USD staje się droższa dla kupujących z innych stref walutowych, co obniża ceny ropy.",
-            "category": "Dolar i stopy proc.",
-            "confidence": 0.65,
+            "title": "Libya and Iraq Could Be the Next Big Headache for Oil Markets",
+            "impact": "bullish",
+            "summary": "Zaostrzenie sytuacji w kluczowych regionach wydobycia zwiększa ryzyko zakłóceń w transporcie i podbija ceny ropy.",
+            "category": "Geopolityka",
+            "confidence": 0.75,
             "source": "OilPrice",
-            "url": "https://oilprice.com/Energy/Energy-General/5-Energy-Stocks-That-Can-Shrug-Off-a-December-Fed-Rate-Hike.html"
+            "url": "https://oilprice.com/Energy/Crude-Oil/Libya-and-Iraq-Could-Be-the-Next-Big-Headache-for-Oil-Markets.html"
           },
           {
-            "title": "How does EIA account for small differences between energy supply and demand data?",
+            "title": "US Crude Oil Inventories Inches Up as Gasoline Holds Steady",
             "impact": "neutral",
             "summary": "Wzmianka o stanach magazynowych ropy bez jednoznacznego impulsu dla kierunku cen.",
             "category": "Zapasy ropy w USA",
             "confidence": 0.45,
-            "source": "EIA Today in Energy",
-            "url": "https://www.eia.gov/todayinenergy/detail.php?id=68464"
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Latest-Energy-News/World-News/US-Crude-Oil-Inventories-Inches-Up-as-Gasoline-Holds-Steady.html"
           },
           {
-            "title": "America’s Biggest Oil Export Port Faces Thousands of Cyberattack Attempts",
+            "title": "Iraq Refuses to Accept OPEC+ Assessment of its Production Capacity",
             "impact": "neutral",
             "summary": "Ogólna informacja z sektora energetycznego bez wyraźnego wpływu na ceny ropy.",
             "category": "Globalny popyt",
             "confidence": 0.35,
             "source": "OilPrice",
-            "url": "https://oilprice.com/Energy/Energy-General/Americas-Biggest-Oil-Export-Port-Faces-Thousands-of-Cyberattack-Attempts.html"
+            "url": "https://oilprice.com/Latest-Energy-News/World-News/Iraq-Refuses-to-Accept-OPEC-Assessment-of-its-Production-Capacity.html"
           }
         ],
         "horizons": [
           {
             "horizonDays": 5,
             "horizonLabel": "5 dni",
-            "pUp": 0.5081,
-            "direction": "neutral",
-            "p10": 76.31,
-            "p50": 80.6,
-            "p90": 86.26
+            "pUp": 0.5567,
+            "direction": "up",
+            "p10": 77.94,
+            "p50": 82.64,
+            "p90": 88.13
           },
           {
             "horizonDays": 10,
             "horizonLabel": "2 tyg.",
-            "pUp": 0.9189,
+            "pUp": 0.7126,
             "direction": "up",
-            "p10": 76.37,
-            "p50": 85.94,
-            "p90": 88.83
+            "p10": 74.99,
+            "p50": 84.25,
+            "p90": 88.53
           }
         ],
         "macro": {
-          "rsi14": 31.5,
-          "dxyChange5dPct": 0.75,
-          "realizedVol20dPct": 51.5,
-          "volRatio5to20": 0.72,
-          "wtiChange5dPct": -7.22
+          "rsi14": 33.8,
+          "dxyChange5dPct": 0.37,
+          "realizedVol20dPct": 52,
+          "volRatio5to20": 0.78,
+          "wtiChange5dPct": -5.95
         },
         "analogs": [
           {
-            "date": "2026-06-26",
-            "similarity": 0.521,
-            "close": 69.23,
-            "return5dPct": -0.98,
-            "return10dPct": 12.87
+            "date": "2026-06-29",
+            "similarity": 0.525,
+            "close": 70.75,
+            "return5dPct": -0.44,
+            "return10dPct": 12.14
           },
           {
-            "date": "2025-05-01",
-            "similarity": 0.504,
-            "close": 59.24,
-            "return5dPct": 1.13,
-            "return10dPct": 4.02
+            "date": "2026-06-12",
+            "similarity": 0.511,
+            "close": 84.88,
+            "return5dPct": -11.85,
+            "return10dPct": -16.65
           },
           {
-            "date": "2022-08-05",
-            "similarity": 0.501,
-            "close": 89.01,
-            "return5dPct": 3.46,
-            "return10dPct": 1.98
+            "date": "2025-05-02",
+            "similarity": 0.503,
+            "close": 58.29,
+            "return5dPct": 4.68,
+            "return10dPct": 7.21
           }
         ]
       },
-      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $86.35 (+0.00%), a WTI po $79.80 (-0.46%). W skali 5 sesji WTI zmieniło się o -7.22%, a spread Brent–WTI wynosi $6.55.\n• Prognoza ilościowa Oil Quant: 5 dni: 51% szans na wzrost, cel $80.60 (przedział P10–P90: $76.31–$86.26); 2 tyg.: 92% szans na wzrost, cel $85.94 (przedział P10–P90: $76.37–$88.83).\n• Reżim makro i zmienność: Zmienność 20D wynosi 51.5% (relacja 5D/20D: 0.72 — spokojna), RSI(14) = 31.5, zmiana dolara (DXY) za 5 sesji: +0.75%.\n• Analogi historyczne (RAG): Najbliższe podobne reżimy rynkowe (2026-06-26, 2025-05-01, 2022-08-05) przynosiły średnio +1.20% zmiany WTI w ciągu kolejnych 5 sesji.",
+      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $87.70 (-1.87%), a WTI po $80.89 (+0.90%). W skali 5 sesji WTI zmieniło się o -5.95%, a spread Brent–WTI wynosi $6.81.\n• Prognoza ilościowa Oil Quant: 5 dni: 56% szans na wzrost, cel $82.64 (przedział P10–P90: $77.94–$88.13); 2 tyg.: 71% szans na wzrost, cel $84.25 (przedział P10–P90: $74.99–$88.53).\n• Reżim makro i zmienność: Zmienność 20D wynosi 52.0% (relacja 5D/20D: 0.78 — spokojna), RSI(14) = 33.8, zmiana dolara (DXY) za 5 sesji: +0.37%.\n• Analogi historyczne (RAG): Najbliższe podobne reżimy rynkowe (2026-06-29, 2026-06-12, 2025-05-02) przynosiły średnio -2.54% zmiany WTI w ciągu kolejnych 5 sesji.",
       "chart": {
-        "imageUrl": "/api/uploads/chart-2026-11-24-ed3fc4ef41.png",
+        "imageUrl": "/api/uploads/chart-2026-11-24-da6f34895e.png",
         "caption": "Wykres prognozy WTI (2026-11-24)",
         "series": [
           {
@@ -291,14 +291,14 @@
           },
           {
             "label": "23 lis",
-            "brent": 86.35,
+            "brent": 89.37,
             "wti": 80.17,
             "date": "2026-11-23"
           },
           {
             "label": "24 lis",
-            "brent": 86.35,
-            "wti": 79.8,
+            "brent": 87.7,
+            "wti": 80.89,
             "date": "2026-11-24"
           }
         ]
