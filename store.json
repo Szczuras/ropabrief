@@ -1,6 +1,352 @@
 {
   "reports": [
     {
+      "id": "bot-2026-11-27-faa5b7",
+      "reportDate": "2026-11-27",
+      "createdAt": "2026-11-28T01:46:14.371Z",
+      "source": "telegram-bot",
+      "headline": "Sygnał spadkowy na ropie — Brent $90.84 / WTI $83.08",
+      "brent": {
+        "price": 90.84,
+        "changeUsd": -3.77,
+        "changePct": -3.98,
+        "high": 93.14,
+        "low": 89.77
+      },
+      "wti": {
+        "price": 83.08,
+        "changeUsd": -0.6,
+        "changePct": -0.72,
+        "high": 86.6,
+        "low": 82.57
+      },
+      "spread": 7.76,
+      "forecast": {
+        "direction": "down",
+        "confidence": "63% (spadek)",
+        "targetRange": "WTI $80.89 – $89.75 (mediana $82.36)",
+        "horizon": "5 dni",
+        "summary": "5 dni: 63% szans na spadek, cel $82.36 · 2 tyg.: 55% szans na spadek, cel $82.47",
+        "newsDrivers": [
+          {
+            "title": "The Oil Glut Everyone Expected Is Looking Increasingly Elusive",
+            "impact": "bearish",
+            "summary": "Zwiększenie wydobycia prowadzi do nadwyżki surowca na rynku, co pcha ceny ropy w dół.",
+            "category": "Nadpodaż",
+            "confidence": 0.76,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Energy/Crude-Oil/The-Oil-Glut-Everyone-Expected-Is-Looking-Increasingly-Elusive.html"
+          },
+          {
+            "title": "Stockpiling Will Support Oil Prices in 2027, Energy Aspects Says",
+            "impact": "bearish",
+            "summary": "Zwiększenie wydobycia prowadzi do nadwyżki surowca na rynku, co pcha ceny ropy w dół.",
+            "category": "Nadpodaż",
+            "confidence": 0.76,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Latest-Energy-News/World-News/Stockpiling-Will-Support-Oil-Prices-in-2027-Energy-Aspects-Says.html"
+          },
+          {
+            "title": "The Next Hormuz?",
+            "impact": "bullish",
+            "summary": "Zaostrzenie sytuacji w kluczowych regionach wydobycia zwiększa ryzyko zakłóceń w transporcie i podbija ceny ropy.",
+            "category": "Geopolityka",
+            "confidence": 0.75,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Energy/Energy-General/The-Next-Hormuz.html"
+          },
+          {
+            "title": "How does EIA account for small differences between energy supply and demand data?",
+            "impact": "neutral",
+            "summary": "Wzmianka o stanach magazynowych ropy bez jednoznacznego impulsu dla kierunku cen.",
+            "category": "Zapasy ropy w USA",
+            "confidence": 0.45,
+            "source": "EIA Today in Energy",
+            "url": "https://www.eia.gov/todayinenergy/detail.php?id=68464"
+          },
+          {
+            "title": "OPEC+ Faces Growing Pressure As Iraq Pushes for Higher Quota",
+            "impact": "neutral",
+            "summary": "Ogólna informacja z sektora energetycznego bez wyraźnego wpływu na ceny ropy.",
+            "category": "Globalny popyt",
+            "confidence": 0.35,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Latest-Energy-News/World-News/OPEC-Faces-Growing-Pressure-As-Iraq-Pushes-for-Higher-Quota.html"
+          }
+        ],
+        "horizons": [
+          {
+            "horizonDays": 5,
+            "horizonLabel": "5 dni",
+            "pUp": 0.3677,
+            "direction": "down",
+            "p10": 80.89,
+            "p50": 82.36,
+            "p90": 89.75
+          },
+          {
+            "horizonDays": 10,
+            "horizonLabel": "2 tyg.",
+            "pUp": 0.4521,
+            "direction": "neutral",
+            "p10": 78,
+            "p50": 82.47,
+            "p90": 90.07
+          }
+        ],
+        "macro": {
+          "rsi14": 39.2,
+          "dxyChange5dPct": 0.11,
+          "realizedVol20dPct": 52.2,
+          "volRatio5to20": 0.86,
+          "wtiChange5dPct": -0.16
+        },
+        "analogs": [
+          {
+            "date": "2022-08-15",
+            "similarity": 0.49,
+            "close": 89.41,
+            "return5dPct": 0.92,
+            "return10dPct": 8.5
+          },
+          {
+            "date": "2023-12-01",
+            "similarity": 0.42,
+            "close": 74.07,
+            "return5dPct": -3.83,
+            "return10dPct": -3.56
+          },
+          {
+            "date": "2026-11-13",
+            "similarity": 0.411,
+            "close": 88.56,
+            "return5dPct": -5.17
+          }
+        ]
+      },
+      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $90.84 (-3.98%), a WTI po $83.08 (-0.72%). W skali 5 sesji WTI zmieniło się o -0.16%, a spread Brent–WTI wynosi $7.76.\n• Prognoza ilościowa Oil Quant: 5 dni: 63% szans na spadek, cel $82.36 (przedział P10–P90: $80.89–$89.75); 2 tyg.: 55% szans na spadek, cel $82.47 (przedział P10–P90: $78.00–$90.07).\n• Reżim makro i zmienność: Zmienność 20D wynosi 52.2% (relacja 5D/20D: 0.86 — stabilna), RSI(14) = 39.2, zmiana dolara (DXY) za 5 sesji: +0.11%.\n• Analogi historyczne (RAG): Najbliższe podobne reżimy rynkowe (2022-08-15, 2023-12-01, 2026-11-13) przynosiły średnio -2.70% zmiany WTI w ciągu kolejnych 5 sesji.",
+      "chart": {
+        "imageUrl": "/api/uploads/chart-2026-11-27-d98bbf3747.png",
+        "caption": "Wykres prognozy WTI (2026-11-27)",
+        "series": [
+          {
+            "label": "16 paź",
+            "brent": 109.86,
+            "wti": 101.41,
+            "date": "2026-10-16"
+          },
+          {
+            "label": "19 paź",
+            "brent": 109.55,
+            "wti": 103.66,
+            "date": "2026-10-19"
+          },
+          {
+            "label": "20 paź",
+            "brent": 108.79,
+            "wti": 101.79,
+            "date": "2026-10-20"
+          },
+          {
+            "label": "21 paź",
+            "brent": 108.82,
+            "wti": 97.15,
+            "date": "2026-10-21"
+          },
+          {
+            "label": "22 paź",
+            "brent": 113.17,
+            "wti": 99.47,
+            "date": "2026-10-22"
+          },
+          {
+            "label": "23 paź",
+            "brent": 116.72,
+            "wti": 103.27,
+            "date": "2026-10-23"
+          },
+          {
+            "label": "26 paź",
+            "brent": 115.81,
+            "wti": 101.76,
+            "date": "2026-10-26"
+          },
+          {
+            "label": "27 paź",
+            "brent": 113.88,
+            "wti": 99.9,
+            "date": "2026-10-27"
+          },
+          {
+            "label": "28 paź",
+            "brent": 115.32,
+            "wti": 102.78,
+            "date": "2026-10-28"
+          },
+          {
+            "label": "29 paź",
+            "brent": 114.88,
+            "wti": 102,
+            "date": "2026-10-29"
+          },
+          {
+            "label": "30 paź",
+            "brent": 117.64,
+            "wti": 104.12,
+            "date": "2026-10-30"
+          },
+          {
+            "label": "2 lis",
+            "brent": 104.77,
+            "wti": 96.46,
+            "date": "2026-11-02"
+          },
+          {
+            "label": "3 lis",
+            "brent": 103.6,
+            "wti": 96.09,
+            "date": "2026-11-03"
+          },
+          {
+            "label": "4 lis",
+            "brent": 94.62,
+            "wti": 88.12,
+            "date": "2026-11-04"
+          },
+          {
+            "label": "5 lis",
+            "brent": 98.29,
+            "wti": 90.52,
+            "date": "2026-11-05"
+          },
+          {
+            "label": "6 lis",
+            "brent": 98.32,
+            "wti": 90.83,
+            "date": "2026-11-06"
+          },
+          {
+            "label": "9 lis",
+            "brent": 92.57,
+            "wti": 86.85,
+            "date": "2026-11-09"
+          },
+          {
+            "label": "10 lis",
+            "brent": 91.49,
+            "wti": 86.04,
+            "date": "2026-11-10"
+          },
+          {
+            "label": "11 lis",
+            "brent": 92.76,
+            "wti": 86.53,
+            "date": "2026-11-11"
+          },
+          {
+            "label": "12 lis",
+            "brent": 95.82,
+            "wti": 88.74,
+            "date": "2026-11-12"
+          },
+          {
+            "label": "13 lis",
+            "brent": 95.84,
+            "wti": 88.56,
+            "date": "2026-11-13"
+          },
+          {
+            "label": "16 lis",
+            "brent": 92.44,
+            "wti": 85.72,
+            "date": "2026-11-16"
+          },
+          {
+            "label": "17 lis",
+            "brent": 93.14,
+            "wti": 86.01,
+            "date": "2026-11-17"
+          },
+          {
+            "label": "18 lis",
+            "brent": 91.95,
+            "wti": 83.26,
+            "date": "2026-11-18"
+          },
+          {
+            "label": "19 lis",
+            "brent": 91.98,
+            "wti": 83.21,
+            "date": "2026-11-19"
+          },
+          {
+            "label": "20 lis",
+            "brent": 92.57,
+            "wti": 83.98,
+            "date": "2026-11-20"
+          },
+          {
+            "label": "23 lis",
+            "brent": 89.37,
+            "wti": 80.17,
+            "date": "2026-11-23"
+          },
+          {
+            "label": "24 lis",
+            "brent": 91.4,
+            "wti": 82.05,
+            "date": "2026-11-24"
+          },
+          {
+            "label": "25 lis",
+            "brent": 94.61,
+            "wti": 83.68,
+            "date": "2026-11-25"
+          },
+          {
+            "label": "27 lis",
+            "brent": 90.84,
+            "wti": 83.08,
+            "date": "2026-11-27"
+          }
+        ]
+      },
+      "backtest": {
+        "asOf": "2026-11-20",
+        "trainWindowDays": 504,
+        "purgeDays": 10,
+        "txCostBps": 5,
+        "horizons": [
+          {
+            "horizonDays": 5,
+            "horizonLabel": "5 dni",
+            "numPredictions": 796,
+            "directionalAccuracyPct": 52.9,
+            "coverage80Pct": 62.9,
+            "meanPinballLoss": 0.0148,
+            "sharpeRatio": -0.38,
+            "maxDrawdownPct": -73.1,
+            "winRatePct": 48.6,
+            "numTrades": 71,
+            "txCostBps": 5
+          },
+          {
+            "horizonDays": 10,
+            "horizonLabel": "2 tyg.",
+            "numPredictions": 796,
+            "directionalAccuracyPct": 53.9,
+            "coverage80Pct": 59,
+            "meanPinballLoss": 0.0216,
+            "sharpeRatio": 0.01,
+            "maxDrawdownPct": -44.3,
+            "winRatePct": 45.9,
+            "numTrades": 32,
+            "txCostBps": 5
+          }
+        ]
+      }
+    },
+    {
       "id": "bot-2026-11-26-0fc0d1",
       "reportDate": "2026-11-26",
       "createdAt": "2026-11-27T02:01:04.766Z",
