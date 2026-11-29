@@ -1,17 +1,17 @@
 {
   "reports": [
     {
-      "id": "bot-2026-11-27-faa5b7",
+      "id": "bot-2026-11-27-4399ed",
       "reportDate": "2026-11-27",
-      "createdAt": "2026-11-28T01:46:14.371Z",
+      "createdAt": "2026-11-29T00:11:51.179Z",
       "source": "telegram-bot",
-      "headline": "Sygnał spadkowy na ropie — Brent $90.84 / WTI $83.08",
+      "headline": "Sygnał spadkowy na ropie — Brent $95.44 / WTI $83.08",
       "brent": {
-        "price": 90.84,
-        "changeUsd": -3.77,
-        "changePct": -3.98,
-        "high": 93.14,
-        "low": 89.77
+        "price": 95.44,
+        "changeUsd": 0.83,
+        "changePct": 0.88,
+        "high": 98,
+        "low": 93.54
       },
       "wti": {
         "price": 83.08,
@@ -20,13 +20,13 @@
         "high": 86.6,
         "low": 82.57
       },
-      "spread": 7.76,
+      "spread": 12.36,
       "forecast": {
         "direction": "down",
         "confidence": "63% (spadek)",
-        "targetRange": "WTI $80.89 – $89.75 (mediana $82.36)",
+        "targetRange": "WTI $80.43 – $91.04 (mediana $82.24)",
         "horizon": "5 dni",
-        "summary": "5 dni: 63% szans na spadek, cel $82.36 · 2 tyg.: 55% szans na spadek, cel $82.47",
+        "summary": "5 dni: 63% szans na spadek, cel $82.24 · 2 tyg.: 62% szans na spadek, cel $81.44",
         "newsDrivers": [
           {
             "title": "The Oil Glut Everyone Expected Is Looking Increasingly Elusive",
@@ -36,24 +36,6 @@
             "confidence": 0.76,
             "source": "OilPrice",
             "url": "https://oilprice.com/Energy/Crude-Oil/The-Oil-Glut-Everyone-Expected-Is-Looking-Increasingly-Elusive.html"
-          },
-          {
-            "title": "Stockpiling Will Support Oil Prices in 2027, Energy Aspects Says",
-            "impact": "bearish",
-            "summary": "Zwiększenie wydobycia prowadzi do nadwyżki surowca na rynku, co pcha ceny ropy w dół.",
-            "category": "Nadpodaż",
-            "confidence": 0.76,
-            "source": "OilPrice",
-            "url": "https://oilprice.com/Latest-Energy-News/World-News/Stockpiling-Will-Support-Oil-Prices-in-2027-Energy-Aspects-Says.html"
-          },
-          {
-            "title": "The Next Hormuz?",
-            "impact": "bullish",
-            "summary": "Zaostrzenie sytuacji w kluczowych regionach wydobycia zwiększa ryzyko zakłóceń w transporcie i podbija ceny ropy.",
-            "category": "Geopolityka",
-            "confidence": 0.75,
-            "source": "OilPrice",
-            "url": "https://oilprice.com/Energy/Energy-General/The-Next-Hormuz.html"
           },
           {
             "title": "How does EIA account for small differences between energy supply and demand data?",
@@ -78,20 +60,20 @@
           {
             "horizonDays": 5,
             "horizonLabel": "5 dni",
-            "pUp": 0.3677,
+            "pUp": 0.3737,
             "direction": "down",
-            "p10": 80.89,
-            "p50": 82.36,
-            "p90": 89.75
+            "p10": 80.43,
+            "p50": 82.24,
+            "p90": 91.04
           },
           {
             "horizonDays": 10,
             "horizonLabel": "2 tyg.",
-            "pUp": 0.4521,
-            "direction": "neutral",
-            "p10": 78,
-            "p50": 82.47,
-            "p90": 90.07
+            "pUp": 0.3776,
+            "direction": "down",
+            "p10": 77.73,
+            "p50": 81.44,
+            "p90": 90.26
           }
         ],
         "macro": {
@@ -103,30 +85,31 @@
         },
         "analogs": [
           {
-            "date": "2022-08-15",
-            "similarity": 0.49,
-            "close": 89.41,
-            "return5dPct": 0.92,
-            "return10dPct": 8.5
+            "date": "2026-07-10",
+            "similarity": 0.499,
+            "close": 71.41,
+            "return5dPct": 15.52,
+            "return10dPct": 25.07
           },
           {
-            "date": "2023-12-01",
-            "similarity": 0.42,
-            "close": 74.07,
-            "return5dPct": -3.83,
-            "return10dPct": -3.56
+            "date": "2025-04-24",
+            "similarity": 0.417,
+            "close": 62.79,
+            "return5dPct": -5.65,
+            "return10dPct": -4.59
           },
           {
-            "date": "2026-11-13",
-            "similarity": 0.411,
-            "close": 88.56,
-            "return5dPct": -5.17
+            "date": "2023-10-31",
+            "similarity": 0.416,
+            "close": 81.02,
+            "return5dPct": -4.5,
+            "return10dPct": -3.41
           }
         ]
       },
-      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $90.84 (-3.98%), a WTI po $83.08 (-0.72%). W skali 5 sesji WTI zmieniło się o -0.16%, a spread Brent–WTI wynosi $7.76.\n• Prognoza ilościowa Oil Quant: 5 dni: 63% szans na spadek, cel $82.36 (przedział P10–P90: $80.89–$89.75); 2 tyg.: 55% szans na spadek, cel $82.47 (przedział P10–P90: $78.00–$90.07).\n• Reżim makro i zmienność: Zmienność 20D wynosi 52.2% (relacja 5D/20D: 0.86 — stabilna), RSI(14) = 39.2, zmiana dolara (DXY) za 5 sesji: +0.11%.\n• Analogi historyczne (RAG): Najbliższe podobne reżimy rynkowe (2022-08-15, 2023-12-01, 2026-11-13) przynosiły średnio -2.70% zmiany WTI w ciągu kolejnych 5 sesji.",
+      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $95.44 (+0.88%), a WTI po $83.08 (-0.72%). W skali 5 sesji WTI zmieniło się o -0.16%, a spread Brent–WTI wynosi $12.36.\n• Prognoza ilościowa Oil Quant: 5 dni: 63% szans na spadek, cel $82.24 (przedział P10–P90: $80.43–$91.04); 2 tyg.: 62% szans na spadek, cel $81.44 (przedział P10–P90: $77.73–$90.26).\n• Reżim makro i zmienność: Zmienność 20D wynosi 52.2% (relacja 5D/20D: 0.86 — stabilna), RSI(14) = 39.2, zmiana dolara (DXY) za 5 sesji: +0.11%.\n• Analogi historyczne (RAG): Najbliższe podobne reżimy rynkowe (2026-07-10, 2025-04-24, 2023-10-31) przynosiły średnio +1.79% zmiany WTI w ciągu kolejnych 5 sesji.",
       "chart": {
-        "imageUrl": "/api/uploads/chart-2026-11-27-d98bbf3747.png",
+        "imageUrl": "/api/uploads/chart-2026-11-27-0657e79377.png",
         "caption": "Wykres prognozy WTI (2026-11-27)",
         "series": [
           {
@@ -305,7 +288,7 @@
           },
           {
             "label": "27 lis",
-            "brent": 90.84,
+            "brent": 95.44,
             "wti": 83.08,
             "date": "2026-11-27"
           }
