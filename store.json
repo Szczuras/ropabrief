@@ -1,41 +1,41 @@
 {
   "reports": [
     {
-      "id": "bot-2026-12-04-87855e",
+      "id": "bot-2026-12-04-ab47b5",
       "reportDate": "2026-12-04",
-      "createdAt": "2026-12-05T01:30:01.983Z",
+      "createdAt": "2026-12-06T00:45:07.963Z",
       "source": "telegram-bot",
-      "headline": "Sygnał neutralny na ropie — Brent $91.44 / WTI $83.07",
+      "headline": "Sygnał wzrostowy na ropie — Brent $91.63 / WTI $83.15",
       "brent": {
-        "price": 91.44,
-        "changeUsd": -1.5,
-        "changePct": -1.61,
-        "high": 90.45,
-        "low": 87.38
+        "price": 91.63,
+        "changeUsd": -1.31,
+        "changePct": -1.41,
+        "high": 93.13,
+        "low": 90
       },
       "wti": {
-        "price": 83.07,
-        "changeUsd": -1.29,
-        "changePct": -1.53,
+        "price": 83.15,
+        "changeUsd": -1.21,
+        "changePct": -1.43,
         "high": 84.58,
         "low": 81.65
       },
-      "spread": 8.37,
+      "spread": 8.48,
       "forecast": {
-        "direction": "neutral",
-        "confidence": "52% (wzrost)",
-        "targetRange": "WTI $79.41 – $89.95 (mediana $84.31)",
+        "direction": "up",
+        "confidence": "57% (wzrost)",
+        "targetRange": "WTI $79.43 – $90.26 (mediana $85.41)",
         "horizon": "5 dni",
-        "summary": "5 dni: 52% szans na wzrost, cel $84.31 · 2 tyg.: 56% szans na wzrost, cel $84.06",
+        "summary": "5 dni: 57% szans na wzrost, cel $85.41 · 2 tyg.: 59% szans na wzrost, cel $84.64",
         "newsDrivers": [
           {
-            "title": "Macquarie Sees 3 Million Bpd Global Oil Surplus in 2027",
-            "impact": "bearish",
-            "summary": "Zwiększenie wydobycia prowadzi do nadwyżki surowca na rynku, co pcha ceny ropy w dół.",
-            "category": "Nadpodaż",
-            "confidence": 0.76,
+            "title": "Iran Braces for a Winter of Blackouts and Gas Shortages",
+            "impact": "bullish",
+            "summary": "Zaostrzenie sytuacji w kluczowych regionach wydobycia zwiększa ryzyko zakłóceń w transporcie i podbija ceny ropy.",
+            "category": "Geopolityka",
+            "confidence": 0.75,
             "source": "OilPrice",
-            "url": "https://oilprice.com/Latest-Energy-News/World-News/Macquarie-Sees-3-Million-Bpd-Global-Oil-Surplus-in-2027.html"
+            "url": "https://oilprice.com/Energy/Energy-General/Iran-Braces-for-a-Winter-of-Blackouts-and-Gas-Shortages.html"
           },
           {
             "title": "Iran Claims Three More Tankers Hit Mines in Hormuz",
@@ -56,15 +56,6 @@
             "url": "https://oilprice.com/Latest-Energy-News/World-News/Europe-Targets-Fuel-Supply-to-Russia-in-Meeting-on-Shadow-Fleet-Deterrence.html"
           },
           {
-            "title": "Oil Markets Torn Between Tanker Attacks and Record U.S. Production",
-            "impact": "bullish",
-            "summary": "Zaostrzenie sytuacji w kluczowych regionach wydobycia zwiększa ryzyko zakłóceń w transporcie i podbija ceny ropy.",
-            "category": "Geopolityka",
-            "confidence": 0.75,
-            "source": "OilPrice",
-            "url": "https://oilprice.com/Energy/Energy-General/Oil-Markets-Torn-Between-Tanker-Attacks-and-Record-US-Production.html"
-          },
-          {
             "title": "How does EIA account for small differences between energy supply and demand data?",
             "impact": "neutral",
             "summary": "Wzmianka o stanach magazynowych ropy bez jednoznacznego impulsu dla kierunku cen.",
@@ -72,62 +63,71 @@
             "confidence": 0.45,
             "source": "EIA Today in Energy",
             "url": "https://www.eia.gov/todayinenergy/detail.php?id=68464"
+          },
+          {
+            "title": "Hawaii imports fuel to supplement its lone oil refinery",
+            "impact": "neutral",
+            "summary": "Ogólna informacja z sektora energetycznego bez wyraźnego wpływu na ceny ropy.",
+            "category": "Globalny popyt",
+            "confidence": 0.35,
+            "source": "EIA Today in Energy",
+            "url": "https://www.eia.gov/todayinenergy/detail.php?id=68545"
           }
         ],
         "horizons": [
           {
             "horizonDays": 5,
             "horizonLabel": "5 dni",
-            "pUp": 0.5183,
-            "direction": "neutral",
-            "p10": 79.41,
-            "p50": 84.31,
-            "p90": 89.95
+            "pUp": 0.5743,
+            "direction": "up",
+            "p10": 79.43,
+            "p50": 85.41,
+            "p90": 90.26
           },
           {
             "horizonDays": 10,
             "horizonLabel": "2 tyg.",
-            "pUp": 0.5579,
+            "pUp": 0.5862,
             "direction": "up",
-            "p10": 78.59,
-            "p50": 84.06,
-            "p90": 89.92
+            "p10": 78.49,
+            "p50": 84.64,
+            "p90": 90.05
           }
         ],
         "macro": {
-          "rsi14": 41.5,
-          "dxyChange5dPct": 0.89,
+          "rsi14": 41.6,
+          "dxyChange5dPct": 0.85,
           "realizedVol20dPct": 38.7,
           "volRatio5to20": 1.22,
-          "wtiChange5dPct": -0.01
+          "wtiChange5dPct": 0.08
         },
         "analogs": [
           {
+            "date": "2023-10-12",
+            "similarity": 0.569,
+            "close": 82.91,
+            "return5dPct": 7.79,
+            "return10dPct": 0.36
+          },
+          {
             "date": "2023-05-30",
-            "similarity": 0.566,
+            "similarity": 0.568,
             "close": 69.46,
             "return5dPct": 3.28,
             "return10dPct": -0.06
           },
           {
-            "date": "2022-07-01",
-            "similarity": 0.563,
-            "close": 108.43,
-            "return5dPct": -4,
-            "return10dPct": -5.38
-          },
-          {
             "date": "2023-11-13",
-            "similarity": 0.563,
+            "similarity": 0.566,
             "close": 78.26,
             "return5dPct": -0.84,
             "return10dPct": -2.36
           }
         ]
       },
-      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $91.44 (-1.61%), a WTI po $83.07 (-1.53%). W skali 5 sesji WTI zmieniło się o -0.01%, a spread Brent–WTI wynosi $8.37.\n• Prognoza ilościowa Oil Quant: 5 dni: 52% szans na wzrost, cel $84.31 (przedział P10–P90: $79.41–$89.95); 2 tyg.: 56% szans na wzrost, cel $84.06 (przedział P10–P90: $78.59–$89.92).\n• Reżim makro i zmienność: Zmienność 20D wynosi 38.7% (relacja 5D/20D: 1.22 — stabilna), RSI(14) = 41.5, zmiana dolara (DXY) za 5 sesji: +0.89%.\n• Analogi historyczne (RAG): Najbliższe podobne reżimy rynkowe (2023-05-30, 2022-07-01, 2023-11-13) przynosiły średnio -0.52% zmiany WTI w ciągu kolejnych 5 sesji.",
+      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $91.63 (-1.41%), a WTI po $83.15 (-1.43%). W skali 5 sesji WTI zmieniło się o +0.08%, a spread Brent–WTI wynosi $8.48.\n• Prognoza ilościowa Oil Quant: 5 dni: 57% szans na wzrost, cel $85.41 (przedział P10–P90: $79.43–$90.26); 2 tyg.: 59% szans na wzrost, cel $84.64 (przedział P10–P90: $78.49–$90.05).\n• Reżim makro i zmienność: Zmienność 20D wynosi 38.7% (relacja 5D/20D: 1.22 — stabilna), RSI(14) = 41.6, zmiana dolara (DXY) za 5 sesji: +0.85%.\n• Analogi historyczne (RAG): Najbliższe podobne reżimy rynkowe (2023-10-12, 2023-05-30, 2023-11-13) przynosiły średnio +3.41% zmiany WTI w ciągu kolejnych 5 sesji.",
       "chart": {
-        "imageUrl": "/api/uploads/chart-2026-12-04-4963952653.png",
+        "imageUrl": "/api/uploads/chart-2026-12-04-3772f00051.png",
         "caption": "Wykres prognozy WTI (2026-12-04)",
         "series": [
           {
@@ -306,8 +306,8 @@
           },
           {
             "label": "4 gru",
-            "brent": 91.44,
-            "wti": 83.07,
+            "brent": 91.63,
+            "wti": 83.15,
             "date": "2026-12-04"
           }
         ]
