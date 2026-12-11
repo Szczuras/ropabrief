@@ -1,1 +1,0 @@
-{"name":"Untitled","description":"Mobilny briefing giełdy paliw (Brent i WTI), prognozy cenowe z newsów, wykresy oraz komentarze Gemini AI zasilane przez webhook z bota Telegram.","requestFramePermissions":[],"majorCapabilities":["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]}
