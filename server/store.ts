@@ -115,12 +115,48 @@ function githubHeaders(token: string, accept = 'application/vnd.github+json'): R
   };
 }
 
+function normalizeTradingDate(isoDate: string): string {
+  const parts = String(isoDate || '').split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return isoDate;
+  const [year, month, day] = parts;
+  const d = new Date(Date.UTC(year, month - 1, day));
+  const dow = d.getUTCDay();
+  if (dow === 0) {
+    // NYMEX Sunday evening futures open belongs to Monday's trading session
+    d.setUTCDate(d.getUTCDate() + 1);
+  } else if (dow === 6) {
+    d.setUTCDate(d.getUTCDate() - 1);
+  } else {
+    return isoDate;
+  }
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${dd}`;
+}
+
 function normalizeStoreObject(raw: unknown): StoreSchema | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const obj = raw as Record<string, unknown>;
   if (!Array.isArray(obj.reports)) return null;
+
+  const byDate = new Map<string, DailyReport>();
+  for (const item of obj.reports as DailyReport[]) {
+    if (!item || typeof item !== 'object') continue;
+    const normDate = normalizeTradingDate(item.reportDate);
+    const normalized: DailyReport =
+      normDate !== item.reportDate ? { ...item, reportDate: normDate } : item;
+    const existing = byDate.get(normDate);
+    if (!existing || String(normalized.createdAt || '') > String(existing.createdAt || '')) {
+      byDate.set(normDate, normalized);
+    }
+  }
+  const normalizedReports = Array.from(byDate.values()).sort((a, b) =>
+    b.reportDate.localeCompare(a.reportDate)
+  );
+
   const store: StoreSchema = {
-    reports: obj.reports as DailyReport[],
+    reports: normalizedReports,
   };
   if (obj.latestBacktest && typeof obj.latestBacktest === 'object') {
     store.latestBacktest = obj.latestBacktest as BacktestSummary;
