@@ -4,6 +4,7 @@ import {
   Clock,
   ExternalLink,
   FileText,
+  Mail,
   Moon,
   RefreshCw,
   Sun,
@@ -468,6 +469,38 @@ export default function App() {
           <p className="leading-relaxed">
             Notowania futures ICE Brent i NYMEX WTI · Model ilościowy Oil Quant + RAG · Materiał ma charakter wyłącznie informacyjny i nie stanowi porady inwestycyjnej.
           </p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-slate-200/70 pt-3 dark:border-slate-800/70">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>
+                Projekt i realizacja:{' '}
+                <strong className="font-semibold text-slate-700 dark:text-slate-200">
+                  Miłosz Szczurek
+                </strong>
+              </span>
+              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">
+                ·
+              </span>
+              <a
+                href="https://www.linkedin.com/in/mi%C5%82osz-szczurek-547546236/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-slate-600 underline decoration-slate-300 underline-offset-3 transition-colors hover:text-slate-950 dark:text-slate-300 dark:decoration-slate-700 dark:hover:text-white"
+              >
+                <span>LinkedIn</span>
+                <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
+              </a>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              <span>Propozycje ulepszeń lub kontakt:</span>
+              <a
+                href="mailto:miloszszczrk@gmail.com?subject=RopaBrief%20%E2%80%94%20kontakt%20%2F%20propozycja%20ulepsze%C5%84"
+                className="inline-flex items-center gap-1 font-medium text-slate-700 underline decoration-slate-300 underline-offset-3 transition-colors hover:text-slate-950 dark:text-slate-200 dark:decoration-slate-700 dark:hover:text-white"
+              >
+                <Mail className="h-3 w-3 shrink-0" aria-hidden="true" />
+                <span>miloszszczrk@gmail.com</span>
+              </a>
+            </div>
+          </div>
         </footer>
       </main>
 
