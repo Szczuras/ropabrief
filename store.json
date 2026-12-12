@@ -1,106 +1,133 @@
 {
   "reports": [
     {
-      "id": "bot-2026-12-11-a437a8",
+      "id": "bot-2026-12-11-9579fc",
       "reportDate": "2026-12-11",
-      "createdAt": "2026-12-11T09:37:50.059Z",
+      "createdAt": "2026-12-12T10:02:37.499Z",
       "source": "telegram-bot",
-      "headline": "Sygnał wzrostowy na ropie — Brent $84.17 / WTI $77.88",
+      "headline": "Sygnał spadkowy na ropie — Brent $84.77 / WTI $77.20",
       "brent": {
-        "price": 84.17,
-        "changeUsd": -6.01,
-        "changePct": -6.66,
+        "price": 84.77,
+        "changeUsd": -5.41,
+        "changePct": -6,
         "high": 89.53,
-        "low": 85.58
+        "low": 83.74
       },
       "wti": {
-        "price": 77.88,
-        "changeUsd": -4.03,
-        "changePct": -4.92,
+        "price": 77.2,
+        "changeUsd": -4.71,
+        "changePct": -5.75,
         "high": 81.39,
-        "low": 77.55
+        "low": 75.68
       },
-      "spread": 6.29,
+      "spread": 7.57,
       "forecast": {
-        "direction": "up",
-        "confidence": "56% (wzrost)",
-        "targetRange": "WTI $72.02 – $87.13 (mediana $81.07)",
+        "direction": "down",
+        "confidence": "61% (spadek)",
+        "targetRange": "WTI $71.37 – $85.03 (mediana $75.61)",
         "horizon": "5 dni",
-        "summary": "5 dni: 56% szans na wzrost, cel $81.07 · 2 tyg.: 65% szans na wzrost, cel $80.93",
+        "summary": "5 dni: 61% szans na spadek, cel $75.61 · 2 tyg.: 52% szans na wzrost, cel $79.99",
         "newsDrivers": [
           {
-            "title": "Five Oil Stocks to Watch as the 2027 Glut Forecasts Pile Up",
-            "impact": "neutral",
-            "summary": "Wzmianka o stanach magazynowych ropy bez jednoznacznego impulsu dla kierunku cen.",
-            "category": "Zapasy ropy w USA",
-            "confidence": 0.45,
+            "title": "Nadzieje na pokój na Bliskim Wschodzie",
+            "impact": "bearish",
+            "summary": "Zmniejszenie napięć geopolitycznych w regionie Zatoki Perskiej redukuje premię za ryzyko, co prowadzi do szybkiego spadku cen ropy na rynkach światowych.",
+            "category": "Geopolityka",
+            "confidence": 0.9,
             "source": "OilPrice",
-            "url": "https://oilprice.com/Energy/Crude-Oil/Five-Oil-Stocks-to-Watch-as-the-2027-Glut-Forecasts-Pile-Up.html"
+            "url": "https://oilprice.com/Energy/Energy-General/Oil-Prices-Slide-7-as-Peace-Hopes-Outrun-Gulf-Risks.html"
           },
           {
-            "title": "Oil Prices Slide as Markets Bet on a Middle East Supply Recovery",
-            "impact": "neutral",
-            "summary": "Ogólna informacja z sektora energetycznego bez wyraźnego wpływu na ceny ropy.",
-            "category": "Globalny popyt",
-            "confidence": 0.35,
+            "title": "Wzrost liczby amerykańskich wiertni",
+            "impact": "bearish",
+            "summary": "Zwiększenie aktywności wiertniczej w USA sugeruje potencjalny wzrost krajowej produkcji ropy w przyszłości, co przy obecnych spadkach cen pogłębia obawy o nadpodaż surowca na rynku.",
+            "category": "Nadpodaż",
+            "confidence": 0.85,
             "source": "OilPrice",
-            "url": "https://oilprice.com/Latest-Energy-News/World-News/Oil-Prices-Slide-as-Markets-Bet-on-a-Middle-East-Supply-Recovery.html"
+            "url": "https://oilprice.com/Energy/Energy-General/US-Oil-Drilling-Inches-Up-Just-as-Prices-Crash.html"
+          },
+          {
+            "title": "Szczyt popytu na ropę w Chinach",
+            "impact": "bearish",
+            "summary": "Prognoza Sinopec o trwałym spadku zapotrzebowania na paliwa w Chinach wskazuje na długoterminowe osłabienie globalnego popytu, co wywiera presję spadkową na ceny ropy.",
+            "category": "Globalny popyt",
+            "confidence": 0.85,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Latest-Energy-News/World-News/China-Is-Past-Peak-Oil-Demand-Top-Refiner-Sinopec-Says.html"
+          },
+          {
+            "title": "Nowe sankcje USA wobec Iranu",
+            "impact": "bullish",
+            "summary": "Zaostrzenie restrykcji ogranicza podaż ropy na rynku światowym, co wywiera presję wzrostową na ceny surowca w krótkim terminie.",
+            "category": "Geopolityka",
+            "confidence": 0.85,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Energy/Crude-Oil/Irans-Oil-Trade-Faces-a-Fresh-Wave-of-US-Sanctions.html"
+          },
+          {
+            "title": "IEA Tempers Forecast of 2027 Oil Glut as Supply Dips",
+            "impact": "bearish",
+            "summary": "Zwiększenie wydobycia prowadzi do nadwyżki surowca na rynku, co pcha ceny ropy w dół.",
+            "category": "Nadpodaż",
+            "confidence": 0.76,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Latest-Energy-News/World-News/IEA-Tempers-Forecast-of-2027-Oil-Glut-as-Supply-Dips.html"
           }
         ],
         "horizons": [
           {
             "horizonDays": 5,
             "horizonLabel": "5 dni",
-            "pUp": 0.5554,
-            "direction": "up",
-            "p10": 72.02,
-            "p50": 81.07,
-            "p90": 87.13
+            "pUp": 0.3908,
+            "direction": "down",
+            "p10": 71.37,
+            "p50": 75.61,
+            "p90": 85.03
           },
           {
             "horizonDays": 10,
             "horizonLabel": "2 tyg.",
-            "pUp": 0.6456,
-            "direction": "up",
-            "p10": 68.13,
-            "p50": 80.93,
-            "p90": 91.52
+            "pUp": 0.5183,
+            "direction": "neutral",
+            "p10": 66.04,
+            "p50": 79.99,
+            "p90": 89.54
           }
         ],
         "macro": {
-          "rsi14": 33.5,
-          "dxyChange5dPct": 0.19,
-          "realizedVol20dPct": 38.2,
-          "volRatio5to20": 0.96,
-          "wtiChange5dPct": -6.34
+          "rsi14": 32.6,
+          "dxyChange5dPct": 0.58,
+          "realizedVol20dPct": 39.7,
+          "volRatio5to20": 1.07,
+          "wtiChange5dPct": -7.16
         },
         "analogs": [
           {
-            "date": "2022-11-28",
-            "similarity": 0.559,
-            "close": 77.24,
-            "return5dPct": -0.4,
-            "return10dPct": -5.27
+            "date": "2022-09-08",
+            "similarity": 0.543,
+            "close": 83.54,
+            "return5dPct": 1.87,
+            "return10dPct": -0.06
           },
           {
-            "date": "2024-09-09",
-            "similarity": 0.526,
-            "close": 68.71,
-            "return5dPct": 2.01,
-            "return10dPct": 2.42
+            "date": "2022-08-16",
+            "similarity": 0.53,
+            "close": 86.53,
+            "return5dPct": 8.33,
+            "return10dPct": 5.91
           },
           {
-            "date": "2022-12-12",
-            "similarity": 0.512,
-            "close": 73.17,
-            "return5dPct": 2.76,
-            "return10dPct": 8.69
+            "date": "2024-09-11",
+            "similarity": 0.505,
+            "close": 67.31,
+            "return5dPct": 5.35,
+            "return10dPct": 3.54
           }
         ]
       },
-      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $84.17 (-6.66%), a WTI po $77.88 (-4.92%). W skali 5 sesji WTI zmieniło się o -6.34%, a spread Brent–WTI wynosi $6.29.\n• Prognoza ilościowa Oil Quant: 5 dni: 56% szans na wzrost, cel $81.07 (przedział P10–P90: $72.02–$87.13); 2 tyg.: 65% szans na wzrost, cel $80.93 (przedział P10–P90: $68.13–$91.52).\n• Reżim makro i zmienność: Zmienność 20D wynosi 38.2% (relacja 5D/20D: 0.96 — stabilna), RSI(14) = 33.5, zmiana dolara (DXY) za 5 sesji: +0.19%.\n• Analogi historyczne (RAG): Najbliższe podobne reżimy rynkowe (2022-11-28, 2024-09-09, 2022-12-12) przynosiły średnio +1.46% zmiany WTI w ciągu kolejnych 5 sesji.",
+      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $84.77 (-6.00%), a WTI po $77.20 (-5.75%). W skali 5 sesji WTI zmieniło się o -7.16%, a spread Brent–WTI wynosi $7.57.\n• Prognoza ilościowa Oil Quant: 5 dni: 61% szans na spadek, cel $75.61 (przedział P10–P90: $71.37–$85.03); 2 tyg.: 52% szans na wzrost, cel $79.99 (przedział P10–P90: $66.04–$89.54).\n• Reżim makro i zmienność: Zmienność 20D wynosi 39.7% (relacja 5D/20D: 1.07 — stabilna), RSI(14) = 32.6, zmiana dolara (DXY) za 5 sesji: +0.58%.\n• Analogi historyczne (RAG): Historyczne analogie rynkowe z 2022-09-08 oraz 2024-09-11 wskazują na mieszane nastroje, z przewagą krótkoterminowych wzrostów w okresach o podobnej charakterystyce. Mimo obecnych prognoz wskazujących na niepewność, historyczne dane z 2022-08-16 sugerują potencjał do silniejszego odbicia cen w horyzoncie dziesięciodniowym.",
       "chart": {
-        "imageUrl": "/api/uploads/chart-2026-12-11-89ad51338a.png",
+        "imageUrl": "/api/uploads/chart-2026-12-11-049618d3d1.png",
         "caption": "Wykres prognozy WTI (2026-12-11)",
         "series": [
           {
@@ -279,8 +306,8 @@
           },
           {
             "label": "11 gru",
-            "brent": 84.17,
-            "wti": 77.88,
+            "brent": 84.77,
+            "wti": 77.2,
             "date": "2026-12-11"
           }
         ]
@@ -1016,7 +1043,7 @@
     },
     {
       "id": "bot-2026-12-06-cd867f",
-      "reportDate": "2026-12-06",
+      "reportDate": "2026-12-07",
       "createdAt": "2026-12-07T00:52:19.419Z",
       "source": "telegram-bot",
       "headline": "Sygnał wzrostowy na ropie — Brent $91.58 / WTI $83.08",
@@ -2715,7 +2742,7 @@
     },
     {
       "id": "bot-2026-11-29-5d017e",
-      "reportDate": "2026-11-29",
+      "reportDate": "2026-11-30",
       "createdAt": "2026-11-30T01:03:25.100Z",
       "source": "telegram-bot",
       "headline": "Sygnał neutralny na ropie — Brent $90.52 / WTI $83.05",
@@ -4386,7 +4413,7 @@
     },
     {
       "id": "bot-2026-11-22-fb3223",
-      "reportDate": "2026-11-22",
+      "reportDate": "2026-11-23",
       "createdAt": "2026-11-22T23:58:30.154Z",
       "source": "telegram-bot",
       "headline": "Sygnał neutralny na ropie — Brent $89.40 / WTI $82.91",
