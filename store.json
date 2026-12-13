@@ -1,17 +1,17 @@
 {
   "reports": [
     {
-      "id": "bot-2026-12-11-9579fc",
+      "id": "bot-2026-12-11-5e2d17",
       "reportDate": "2026-12-11",
-      "createdAt": "2026-12-12T10:02:37.499Z",
+      "createdAt": "2026-12-13T07:53:32.776Z",
       "source": "telegram-bot",
-      "headline": "Sygnał spadkowy na ropie — Brent $84.77 / WTI $77.20",
+      "headline": "Sygnał spadkowy na ropie — Brent $83.04 / WTI $77.20",
       "brent": {
-        "price": 84.77,
-        "changeUsd": -5.41,
-        "changePct": -6,
-        "high": 89.53,
-        "low": 83.74
+        "price": 83.04,
+        "changeUsd": -7.14,
+        "changePct": -7.92,
+        "high": 87.62,
+        "low": 82.02
       },
       "wti": {
         "price": 77.2,
@@ -20,13 +20,13 @@
         "high": 81.39,
         "low": 75.68
       },
-      "spread": 7.57,
+      "spread": 5.84,
       "forecast": {
         "direction": "down",
         "confidence": "61% (spadek)",
-        "targetRange": "WTI $71.37 – $85.03 (mediana $75.61)",
+        "targetRange": "WTI $70.06 – $84.86 (mediana $75.19)",
         "horizon": "5 dni",
-        "summary": "5 dni: 61% szans na spadek, cel $75.61 · 2 tyg.: 52% szans na wzrost, cel $79.99",
+        "summary": "5 dni: 61% szans na spadek, cel $75.19 · 2 tyg.: 52% szans na wzrost, cel $79.72",
         "newsDrivers": [
           {
             "title": "Nadzieje na pokój na Bliskim Wschodzie",
@@ -65,33 +65,33 @@
             "url": "https://oilprice.com/Energy/Crude-Oil/Irans-Oil-Trade-Faces-a-Fresh-Wave-of-US-Sanctions.html"
           },
           {
-            "title": "IEA Tempers Forecast of 2027 Oil Glut as Supply Dips",
+            "title": "Powrót wenezuelskiej ropy na rynek",
             "impact": "bearish",
-            "summary": "Zwiększenie wydobycia prowadzi do nadwyżki surowca na rynku, co pcha ceny ropy w dół.",
-            "category": "Nadpodaż",
-            "confidence": 0.76,
+            "summary": "Zwiększenie eksportu surowca z Wenezueli do USA zwiększa globalną podaż, co wywiera presję spadkową na ceny ropy WTI w średnim terminie.",
+            "category": "Geopolityka",
+            "confidence": 0.75,
             "source": "OilPrice",
-            "url": "https://oilprice.com/Latest-Energy-News/World-News/IEA-Tempers-Forecast-of-2027-Oil-Glut-as-Supply-Dips.html"
+            "url": "https://oilprice.com/Energy/Energy-General/The-Harsh-Economics-Behind-Venezuelas-Oil-Comeback.html"
           }
         ],
         "horizons": [
           {
             "horizonDays": 5,
             "horizonLabel": "5 dni",
-            "pUp": 0.3908,
+            "pUp": 0.3874,
             "direction": "down",
-            "p10": 71.37,
-            "p50": 75.61,
-            "p90": 85.03
+            "p10": 70.06,
+            "p50": 75.19,
+            "p90": 84.86
           },
           {
             "horizonDays": 10,
             "horizonLabel": "2 tyg.",
-            "pUp": 0.5183,
+            "pUp": 0.5195,
             "direction": "neutral",
-            "p10": 66.04,
-            "p50": 79.99,
-            "p90": 89.54
+            "p10": 67.25,
+            "p50": 79.72,
+            "p90": 88.07
           }
         ],
         "macro": {
@@ -104,30 +104,30 @@
         "analogs": [
           {
             "date": "2022-09-08",
-            "similarity": 0.543,
+            "similarity": 0.488,
             "close": 83.54,
             "return5dPct": 1.87,
             "return10dPct": -0.06
           },
           {
-            "date": "2022-08-16",
-            "similarity": 0.53,
-            "close": 86.53,
-            "return5dPct": 8.33,
-            "return10dPct": 5.91
+            "date": "2022-12-12",
+            "similarity": 0.463,
+            "close": 73.17,
+            "return5dPct": 2.76,
+            "return10dPct": 8.69
           },
           {
-            "date": "2024-09-11",
-            "similarity": 0.505,
-            "close": 67.31,
-            "return5dPct": 5.35,
-            "return10dPct": 3.54
+            "date": "2025-05-05",
+            "similarity": 0.448,
+            "close": 57.13,
+            "return5dPct": 8.44,
+            "return10dPct": 9.73
           }
         ]
       },
-      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $84.77 (-6.00%), a WTI po $77.20 (-5.75%). W skali 5 sesji WTI zmieniło się o -7.16%, a spread Brent–WTI wynosi $7.57.\n• Prognoza ilościowa Oil Quant: 5 dni: 61% szans na spadek, cel $75.61 (przedział P10–P90: $71.37–$85.03); 2 tyg.: 52% szans na wzrost, cel $79.99 (przedział P10–P90: $66.04–$89.54).\n• Reżim makro i zmienność: Zmienność 20D wynosi 39.7% (relacja 5D/20D: 1.07 — stabilna), RSI(14) = 32.6, zmiana dolara (DXY) za 5 sesji: +0.58%.\n• Analogi historyczne (RAG): Historyczne analogie rynkowe z 2022-09-08 oraz 2024-09-11 wskazują na mieszane nastroje, z przewagą krótkoterminowych wzrostów w okresach o podobnej charakterystyce. Mimo obecnych prognoz wskazujących na niepewność, historyczne dane z 2022-08-16 sugerują potencjał do silniejszego odbicia cen w horyzoncie dziesięciodniowym.",
+      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $83.04 (-7.92%), a WTI po $77.20 (-5.75%). W skali 5 sesji WTI zmieniło się o -7.16%, a spread Brent–WTI wynosi $5.84.\n• Prognoza ilościowa Oil Quant: 5 dni: 61% szans na spadek, cel $75.19 (przedział P10–P90: $70.06–$84.86); 2 tyg.: 52% szans na wzrost, cel $79.72 (przedział P10–P90: $67.25–$88.07).\n• Reżim makro i zmienność: Zmienność 20D wynosi 39.7% (relacja 5D/20D: 1.07 — stabilna), RSI(14) = 32.6, zmiana dolara (DXY) za 5 sesji: +0.58%.\n• Analogi historyczne (RAG): Historyczne analogie rynkowe z 2022-09-08 oraz 2025-05-05 wskazują na zróżnicowane reakcje cen ropy WTI w krótkim terminie. Po okresach o podobnej charakterystyce notowano zarówno wzrosty, jak i niewielkie spadki wyceny surowca.",
       "chart": {
-        "imageUrl": "/api/uploads/chart-2026-12-11-049618d3d1.png",
+        "imageUrl": "/api/uploads/chart-2026-12-11-bc083c9357.png",
         "caption": "Wykres prognozy WTI (2026-12-11)",
         "series": [
           {
@@ -306,7 +306,7 @@
           },
           {
             "label": "11 gru",
-            "brent": 84.77,
+            "brent": 83.04,
             "wti": 77.2,
             "date": "2026-12-11"
           }
