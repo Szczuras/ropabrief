@@ -1,6 +1,353 @@
 {
   "reports": [
     {
+      "id": "bot-2026-12-15-badb90",
+      "reportDate": "2026-12-15",
+      "createdAt": "2026-12-15T14:35:38.456Z",
+      "source": "telegram-bot",
+      "headline": "Sygnał spadkowy na ropie — Brent $82.36 / WTI $76.59",
+      "brent": {
+        "price": 82.36,
+        "changeUsd": -2.42,
+        "changePct": -2.85,
+        "high": 83.72,
+        "low": 82.03
+      },
+      "wti": {
+        "price": 76.59,
+        "changeUsd": -0.93,
+        "changePct": -1.2,
+        "high": 78.05,
+        "low": 76.46
+      },
+      "spread": 5.77,
+      "forecast": {
+        "direction": "down",
+        "confidence": "61% (spadek)",
+        "targetRange": "WTI $69.43 – $84.92 (mediana $74.60)",
+        "horizon": "5 dni",
+        "summary": "5 dni: 61% szans na spadek, cel $74.60 · 2 tyg.: 51% szans na wzrost, cel $78.84",
+        "newsDrivers": [
+          {
+            "title": "Rosyjski zakaz eksportu LPG",
+            "impact": "bullish",
+            "summary": "Ograniczenie podaży paliw z Rosji na rynki międzynarodowe zwiększa presję na globalne ceny surowców energetycznych, co przekłada się na wzrost notowań ropy naftowej.",
+            "category": "Geopolityka",
+            "confidence": 0.85,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Latest-Energy-News/World-News/Russia-Bans-LPG-Exports-as-Fuel-Crisis-Deepens.html"
+          },
+          {
+            "title": "Chiny zwiększają zapasy ropy",
+            "impact": "bearish",
+            "summary": "Spadek tempa przerobu w chińskich rafineriach przy jednoczesnym wzroście importu oznacza mniejszy popyt na bieżące zużycie, co wywiera presję spadkową na ceny ropy naftowej.",
+            "category": "Globalny popyt",
+            "confidence": 0.85,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Latest-Energy-News/World-News/China-Builds-Oil-Stocks-Again-as-Refining-Rates-Slide.html"
+          },
+          {
+            "title": "Powrót tankowców do cieśniny Ormuz",
+            "impact": "bearish",
+            "summary": "Wznowienie transportu ropy przez kluczowy punkt przesyłowy zmniejsza obawy o przerwy w dostawach surowca, co wywiera presję spadkową na ceny ropy naftowej.",
+            "category": "Geopolityka",
+            "confidence": 0.85,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Latest-Energy-News/World-News/Oil-Tankers-Return-to-Hormuz-Transfer-Hubs-Despite-Mounting-Risks.html"
+          },
+          {
+            "title": "Prognozy nadpodaży ropy",
+            "impact": "bearish",
+            "summary": "Instytucje finansowe oraz Międzynarodowa Agencja Energetyczna przewidują nadwyżkę surowca na rynku, co wywiera presję spadkową na ceny mimo napięć geopolitycznych na Bliskim Wschodzie.",
+            "category": "Nadpodaż",
+            "confidence": 0.85,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Latest-Energy-News/World-News/Oil-Prices-Slide-as-Traders-Bet-on-a-Supply-Glut-Despite-Middle-East-Attacks.html"
+          },
+          {
+            "title": "Second Qatari LNG Tanker Attacked in a Week as Gulf Shipping Risks Mount",
+            "impact": "bullish",
+            "summary": "Zaostrzenie sytuacji w kluczowych regionach wydobycia zwiększa ryzyko zakłóceń w transporcie i podbija ceny ropy.",
+            "category": "Geopolityka",
+            "confidence": 0.75,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Latest-Energy-News/World-News/Second-Qatari-LNG-Tanker-Attacked-in-a-Week-as-Gulf-Shipping-Risks-Mount.html"
+          }
+        ],
+        "horizons": [
+          {
+            "horizonDays": 5,
+            "horizonLabel": "5 dni",
+            "pUp": 0.3888,
+            "direction": "down",
+            "p10": 69.43,
+            "p50": 74.6,
+            "p90": 84.92
+          },
+          {
+            "horizonDays": 10,
+            "horizonLabel": "2 tyg.",
+            "pUp": 0.5062,
+            "direction": "neutral",
+            "p10": 67.13,
+            "p50": 78.84,
+            "p90": 89.49
+          }
+        ],
+        "macro": {
+          "rsi14": 32.1,
+          "dxyChange5dPct": 1.17,
+          "realizedVol20dPct": 38.7,
+          "volRatio5to20": 1.06,
+          "wtiChange5dPct": -6.93
+        },
+        "analogs": [
+          {
+            "date": "2022-09-08",
+            "similarity": 0.49,
+            "close": 83.54,
+            "return5dPct": 1.87,
+            "return10dPct": -0.06
+          },
+          {
+            "date": "2025-05-05",
+            "similarity": 0.454,
+            "close": 57.13,
+            "return5dPct": 8.44,
+            "return10dPct": 9.73
+          },
+          {
+            "date": "2022-08-17",
+            "similarity": 0.45,
+            "close": 88.11,
+            "return5dPct": 7.7,
+            "return10dPct": 1.63
+          }
+        ]
+      },
+      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $82.36 (-2.85%), a WTI po $76.59 (-1.20%). W skali 5 sesji WTI zmieniło się o -6.93%, a spread Brent–WTI wynosi $5.77.\n• Prognoza ilościowa Oil Quant: 5 dni: 61% szans na spadek, cel $74.60 (przedział P10–P90: $69.43–$84.92); 2 tyg.: 51% szans na wzrost, cel $78.84 (przedział P10–P90: $67.13–$89.49).\n• Reżim makro i zmienność: Zmienność 20D wynosi 38.7% (relacja 5D/20D: 1.06 — stabilna), RSI(14) = 32.1, zmiana dolara (DXY) za 5 sesji: +1.17%.\n• Analogi historyczne (RAG): Historyczne analogie rynkowe z 2025-05-05 wskazują na potencjał wzrostowy, z odnotowaną wówczas 5-dniową stopą zwrotu na poziomie 8,44%. Z kolei dane z 2022-09-08 i 2022-08-17 pokazują mieszane wyniki, co odzwierciedla niepewność w krótkoterminowych prognozach dla ropy WTI.",
+      "chart": {
+        "imageUrl": "/api/uploads/chart-2026-12-15-a93fa73184.png",
+        "caption": "Wykres prognozy WTI (2026-12-15)",
+        "series": [
+          {
+            "label": "3 lis",
+            "brent": 103.6,
+            "wti": 96.09,
+            "date": "2026-11-03"
+          },
+          {
+            "label": "4 lis",
+            "brent": 94.62,
+            "wti": 88.12,
+            "date": "2026-11-04"
+          },
+          {
+            "label": "5 lis",
+            "brent": 98.29,
+            "wti": 90.52,
+            "date": "2026-11-05"
+          },
+          {
+            "label": "6 lis",
+            "brent": 98.32,
+            "wti": 90.83,
+            "date": "2026-11-06"
+          },
+          {
+            "label": "9 lis",
+            "brent": 92.57,
+            "wti": 86.85,
+            "date": "2026-11-09"
+          },
+          {
+            "label": "10 lis",
+            "brent": 91.49,
+            "wti": 86.04,
+            "date": "2026-11-10"
+          },
+          {
+            "label": "11 lis",
+            "brent": 92.76,
+            "wti": 86.53,
+            "date": "2026-11-11"
+          },
+          {
+            "label": "12 lis",
+            "brent": 95.82,
+            "wti": 88.74,
+            "date": "2026-11-12"
+          },
+          {
+            "label": "13 lis",
+            "brent": 95.84,
+            "wti": 88.56,
+            "date": "2026-11-13"
+          },
+          {
+            "label": "16 lis",
+            "brent": 92.44,
+            "wti": 85.72,
+            "date": "2026-11-16"
+          },
+          {
+            "label": "17 lis",
+            "brent": 93.14,
+            "wti": 86.01,
+            "date": "2026-11-17"
+          },
+          {
+            "label": "18 lis",
+            "brent": 91.95,
+            "wti": 83.26,
+            "date": "2026-11-18"
+          },
+          {
+            "label": "19 lis",
+            "brent": 91.98,
+            "wti": 83.21,
+            "date": "2026-11-19"
+          },
+          {
+            "label": "20 lis",
+            "brent": 92.57,
+            "wti": 83.98,
+            "date": "2026-11-20"
+          },
+          {
+            "label": "23 lis",
+            "brent": 89.37,
+            "wti": 80.17,
+            "date": "2026-11-23"
+          },
+          {
+            "label": "24 lis",
+            "brent": 91.4,
+            "wti": 82.05,
+            "date": "2026-11-24"
+          },
+          {
+            "label": "25 lis",
+            "brent": 94.61,
+            "wti": 83.68,
+            "date": "2026-11-25"
+          },
+          {
+            "label": "27 lis",
+            "brent": 95.44,
+            "wti": 83.08,
+            "date": "2026-11-27"
+          },
+          {
+            "label": "30 lis",
+            "brent": 95.66,
+            "wti": 82.4,
+            "date": "2026-11-30"
+          },
+          {
+            "label": "1 gru",
+            "brent": 94.79,
+            "wti": 86.41,
+            "date": "2026-12-01"
+          },
+          {
+            "label": "2 gru",
+            "brent": 95.33,
+            "wti": 86.99,
+            "date": "2026-12-02"
+          },
+          {
+            "label": "3 gru",
+            "brent": 92.94,
+            "wti": 84.36,
+            "date": "2026-12-03"
+          },
+          {
+            "label": "4 gru",
+            "brent": 91.63,
+            "wti": 83.15,
+            "date": "2026-12-04"
+          },
+          {
+            "label": "7 gru",
+            "brent": 89.89,
+            "wti": 81.59,
+            "date": "2026-12-07"
+          },
+          {
+            "label": "8 gru",
+            "brent": 90.75,
+            "wti": 82.29,
+            "date": "2026-12-08"
+          },
+          {
+            "label": "9 gru",
+            "brent": 89.7,
+            "wti": 82.01,
+            "date": "2026-12-09"
+          },
+          {
+            "label": "10 gru",
+            "brent": 90.18,
+            "wti": 81.91,
+            "date": "2026-12-10"
+          },
+          {
+            "label": "11 gru",
+            "brent": 84.77,
+            "wti": 77.2,
+            "date": "2026-12-11"
+          },
+          {
+            "label": "14 gru",
+            "brent": 84.78,
+            "wti": 77.52,
+            "date": "2026-12-14"
+          },
+          {
+            "label": "15 gru",
+            "brent": 82.36,
+            "wti": 76.59,
+            "date": "2026-12-15"
+          }
+        ]
+      },
+      "backtest": {
+        "asOf": "2026-12-08",
+        "trainWindowDays": 504,
+        "purgeDays": 10,
+        "txCostBps": 5,
+        "horizons": [
+          {
+            "horizonDays": 5,
+            "horizonLabel": "5 dni",
+            "numPredictions": 796,
+            "directionalAccuracyPct": 48.5,
+            "coverage80Pct": 81.3,
+            "meanPinballLoss": 0.0147,
+            "sharpeRatio": -0.62,
+            "maxDrawdownPct": -61.9,
+            "winRatePct": 47.6,
+            "numTrades": 75,
+            "txCostBps": 5
+          },
+          {
+            "horizonDays": 10,
+            "horizonLabel": "2 tyg.",
+            "numPredictions": 796,
+            "directionalAccuracyPct": 42.6,
+            "coverage80Pct": 78.6,
+            "meanPinballLoss": 0.0215,
+            "sharpeRatio": -0.69,
+            "maxDrawdownPct": -62,
+            "winRatePct": 45.9,
+            "numTrades": 29,
+            "txCostBps": 5
+          }
+        ]
+      }
+    },
+    {
       "id": "bot-2026-12-14-c39c3e",
       "reportDate": "2026-12-14",
       "createdAt": "2026-12-14T08:31:44.989Z",
