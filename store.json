@@ -1,133 +1,133 @@
 {
   "reports": [
     {
-      "id": "bot-2026-12-16-80d4a6",
+      "id": "bot-2026-12-16-0a005d",
       "reportDate": "2026-12-16",
-      "createdAt": "2026-12-16T08:55:13.148Z",
+      "createdAt": "2026-12-17T00:45:53.132Z",
       "source": "telegram-bot",
-      "headline": "Sygnał spadkowy na ropie — Brent $82.43 / WTI $76.53",
+      "headline": "Sygnał spadkowy na ropie — Brent $84.83 / WTI $78.73",
       "brent": {
-        "price": 82.43,
-        "changeUsd": -0.74,
-        "changePct": -0.89,
-        "high": 82.56,
-        "low": 81.68
+        "price": 84.83,
+        "changeUsd": 1.66,
+        "changePct": 2,
+        "high": 84.98,
+        "low": 84.79
       },
       "wti": {
-        "price": 76.53,
-        "changeUsd": 0.45,
-        "changePct": 0.59,
-        "high": 76.75,
-        "low": 75.81
+        "price": 78.73,
+        "changeUsd": 2.65,
+        "changePct": 3.48,
+        "high": 78.89,
+        "low": 78.59
       },
-      "spread": 5.9,
+      "spread": 6.1,
       "forecast": {
         "direction": "down",
-        "confidence": "64% (spadek)",
-        "targetRange": "WTI $69.67 – $84.87 (mediana $74.10)",
+        "confidence": "59% (spadek)",
+        "targetRange": "WTI $71.26 – $87.78 (mediana $77.10)",
         "horizon": "5 dni",
-        "summary": "5 dni: 64% szans na spadek, cel $74.10 · 2 tyg.: 51% szans na wzrost, cel $78.95",
+        "summary": "5 dni: 59% szans na spadek, cel $77.10 · 2 tyg.: 52% szans na spadek, cel $76.07",
         "newsDrivers": [
           {
-            "title": "Oil Prices Recover After Surprise U.S. Crude Inventory Draw",
+            "title": "Ataki dronów na tankowce w Iraku",
             "impact": "bullish",
-            "summary": "Nieoczekiwany spadek zapasów ropy w USA sugeruje silniejszy popyt lub niższą podaż, co w krótkim terminie wspiera wzrost cen surowca.",
-            "category": "Zapasy ropy w USA",
-            "confidence": 0.9,
+            "summary": "Eskalacja napięć w regionie Bliskiego Wschodu budzi obawy o bezpieczeństwo dostaw ropy, co prowadzi do wzrostu cen surowca na rynkach światowych.",
+            "category": "Geopolityka",
+            "confidence": 0.95,
             "source": "OilPrice",
-            "url": "https://oilprice.com/Latest-Energy-News/World-News/Oil-Prices-Recover-After-Surprise-US-Crude-Inventory-Draw.html"
+            "url": "https://oilprice.com/Latest-Energy-News/World-News/Oil-Jumps-as-Drones-Hit-Tankers-Off-Iraq-for-a-Second-Day.html"
           },
           {
-            "title": "Rekordowe zapasy rosyjskiej ropy na morzu",
-            "impact": "bearish",
-            "summary": "Duża ilość ropy zalegająca na tankowcach sugeruje nadpodaż surowca na rynku, co wywiera presję spadkową na ceny ropy WTI w obliczu słabszego popytu rafineryjnego.",
-            "category": "Nadpodaż",
+            "title": "Ograniczenie inwestycji w amerykańskim sektorze naftowym",
+            "impact": "bullish",
+            "summary": "Amerykańscy producenci ropy stają się bardziej ostrożni w wydatkach, co ograniczy przyszły wzrost podaży i wspiera wyższe ceny surowca w średnim terminie.",
+            "category": "Ograniczenie podaży",
             "confidence": 0.85,
             "source": "OilPrice",
-            "url": "https://oilprice.com/Latest-Energy-News/World-News/Russian-Crude-at-Sea-Hits-Record-155-Million-Barrels.html"
+            "url": "https://oilprice.com/Energy/Crude-Oil/Americas-Oil-Patch-Is-No-Longer-Chasing-Higher-Prices.html"
           },
           {
-            "title": "Brent Buckles Under the Weight of 2027 Oversupply Fears",
-            "impact": "bullish",
-            "summary": "Cięcia produkcji zmniejszają globalną podaż surowca, co wspiera wzrost cen ropy.",
-            "category": "Ograniczenie podaży",
-            "confidence": 0.78,
-            "source": "OilPrice",
-            "url": "https://oilprice.com/Energy/Crude-Oil/Brent-Buckles-Under-the-Weight-of-2027-Oversupply-Fears.html"
-          },
-          {
-            "title": "Rekordowe ceny importu ropy w Japonii",
+            "title": "Prognozy nadpodaży ropy na 2027 rok",
             "impact": "bearish",
-            "summary": "Wysokie koszty zakupu surowca w połączeniu ze słabym jenem ograniczają siłę nabywczą trzeciej co do wielkości gospodarki świata, co może prowadzić do spadku popytu na ropę w krótkim i średnim terminie.",
+            "summary": "Rynek obawia się, że przewidywana nadwyżka podaży nad popytem w nadchodzących latach wywrze trwałą presję spadkową na ceny surowca.",
+            "category": "Nadpodaż",
+            "confidence": 0.75,
+            "source": "OilPrice",
+            "url": "https://oilprice.com/Energy/Crude-Oil/Oil-Glut-Forecasts-Face-a-Major-Wild-Card-in-2027.html"
+          },
+          {
+            "title": "Spadek cen rudy żelaza",
+            "impact": "bearish",
+            "summary": "Nadwyżka surowca w Chinach sygnalizuje spowolnienie w sektorze przemysłowym i budowlanym, co ogranicza zapotrzebowanie na energię i paliwa, wywierając presję spadkową na ceny ropy.",
             "category": "Globalny popyt",
             "confidence": 0.75,
             "source": "OilPrice",
-            "url": "https://oilprice.com/Latest-Energy-News/World-News/Japans-Crude-Oil-Import-Prices-Soar-82-to-Record-High.html"
+            "url": "https://oilprice.com/Metals/Commodities/Iron-Ore-Hits-a-Four-Year-Low-With-a-Bigger-Surplus-Coming-in-2027.html"
           },
           {
-            "title": "Plany ominięcia Cieśniny Ormuz",
-            "impact": "bearish",
-            "summary": "Inwestycje w infrastrukturę mającą uniezależnić eksport ropy od tego strategicznego punktu zmniejszają ryzyko geopolityczne, co w dłuższym terminie osłabia premię za strach w cenach surowca.",
-            "category": "Geopolityka",
-            "confidence": 0.75,
+            "title": "US Oil Inventory Rise Falters",
+            "impact": "neutral",
+            "summary": "Wzmianka o stanach magazynowych ropy bez jednoznacznego impulsu dla kierunku cen.",
+            "category": "Zapasy ropy w USA",
+            "confidence": 0.45,
             "source": "OilPrice",
-            "url": "https://oilprice.com/Energy/Crude-Oil/Inside-Saudi-Arabias-Plan-to-Make-the-Strait-of-Hormuz-Obsolete.html"
+            "url": "https://oilprice.com/Energy/Crude-Oil/US-Oil-Inventory-Rise-Falters.html"
           }
         ],
         "horizons": [
           {
             "horizonDays": 5,
             "horizonLabel": "5 dni",
-            "pUp": 0.3585,
+            "pUp": 0.4124,
             "direction": "down",
-            "p10": 69.67,
-            "p50": 74.1,
-            "p90": 84.87
+            "p10": 71.26,
+            "p50": 77.1,
+            "p90": 87.78
           },
           {
             "horizonDays": 10,
             "horizonLabel": "2 tyg.",
-            "pUp": 0.5079,
+            "pUp": 0.4793,
             "direction": "neutral",
-            "p10": 66.99,
-            "p50": 78.95,
-            "p90": 88.68
+            "p10": 66.82,
+            "p50": 76.07,
+            "p90": 90.38
           }
         ],
         "macro": {
-          "rsi14": 32.8,
-          "dxyChange5dPct": 1.51,
-          "realizedVol20dPct": 39,
-          "volRatio5to20": 1.11,
-          "wtiChange5dPct": -6.68
+          "rsi14": 38.9,
+          "dxyChange5dPct": 1.83,
+          "realizedVol20dPct": 41.4,
+          "volRatio5to20": 1.32,
+          "wtiChange5dPct": -4
         },
         "analogs": [
           {
-            "date": "2022-09-08",
-            "similarity": 0.471,
-            "close": 83.54,
-            "return5dPct": 1.87,
-            "return10dPct": -0.06
+            "date": "2022-08-18",
+            "similarity": 0.437,
+            "close": 90.5,
+            "return5dPct": 2.23,
+            "return10dPct": -4.3
           },
           {
-            "date": "2022-08-17",
-            "similarity": 0.466,
-            "close": 88.11,
-            "return5dPct": 7.7,
-            "return10dPct": 1.63
+            "date": "2022-09-01",
+            "similarity": 0.423,
+            "close": 86.61,
+            "return5dPct": 0.21,
+            "return10dPct": -1.73
           },
           {
-            "date": "2025-05-05",
-            "similarity": 0.413,
-            "close": 57.13,
-            "return5dPct": 8.44,
-            "return10dPct": 9.73
+            "date": "2022-07-07",
+            "similarity": 0.419,
+            "close": 102.73,
+            "return5dPct": -6.77,
+            "return10dPct": -6.21
           }
         ]
       },
-      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $82.43 (-0.89%), a WTI po $76.53 (+0.59%). W skali 5 sesji WTI zmieniło się o -6.68%, a spread Brent–WTI wynosi $5.90.\n• Prognoza ilościowa Oil Quant: 5 dni: 64% szans na spadek, cel $74.10 (przedział P10–P90: $69.67–$84.87); 2 tyg.: 51% szans na wzrost, cel $78.95 (przedział P10–P90: $66.99–$88.68).\n• Reżim makro i zmienność: Zmienność 20D wynosi 39.0% (relacja 5D/20D: 1.11 — stabilna), RSI(14) = 32.8, zmiana dolara (DXY) za 5 sesji: +1.51%.\n• Analogi historyczne (RAG): Historyczne analogie z 2022-09-08 oraz 2025-05-05 wskazują na zróżnicowaną zmienność cen ropy WTI w krótkim terminie. Obecne prognozy ilościowe sugerują ostrożne podejście, przy czym prawdopodobieństwo wzrostu w horyzoncie 10-dniowym wynosi 51%.",
+      "aiCommentary": "• Przebieg sesji: Ropa Brent zamknęła dzień po $84.83 (+2.00%), a WTI po $78.73 (+3.48%). W skali 5 sesji WTI zmieniło się o -4.00%, a spread Brent–WTI wynosi $6.10.\n• Prognoza ilościowa Oil Quant: 5 dni: 59% szans na spadek, cel $77.10 (przedział P10–P90: $71.26–$87.78); 2 tyg.: 52% szans na spadek, cel $76.07 (przedział P10–P90: $66.82–$90.38).\n• Reżim makro i zmienność: Zmienność 20D wynosi 41.4% (relacja 5D/20D: 1.32 — podwyższona), RSI(14) = 38.9, zmiana dolara (DXY) za 5 sesji: +1.83%.\n• Analogi historyczne (RAG): Historyczne analogie z 2022-07-07 wskazują na ryzyko spadków, mimo że notowania z 2022-08-18 przyniosły krótkoterminowe wzrosty. Obecne prognozy ilościowe sugerują ostrożność, przewidując spadek ceny WTI w horyzoncie dziesięciodniowym.",
       "chart": {
-        "imageUrl": "/api/uploads/chart-2026-12-16-d83e9c6043.png",
+        "imageUrl": "/api/uploads/chart-2026-12-16-640fd30844.png",
         "caption": "Wykres prognozy WTI (2026-12-16)",
         "series": [
           {
@@ -306,8 +306,8 @@
           },
           {
             "label": "16 gru",
-            "brent": 82.43,
-            "wti": 76.53,
+            "brent": 84.83,
+            "wti": 78.73,
             "date": "2026-12-16"
           }
         ]
